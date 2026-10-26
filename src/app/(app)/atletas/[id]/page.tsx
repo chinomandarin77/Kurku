@@ -8,10 +8,15 @@ import { Card, CardHeader } from "../../ui";
 
 export default async function AthleteForm({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ volver?: string }>;
 }) {
   const { id } = await params;
+  const { volver } = await searchParams;
+  // al venir desde Equipos, después de guardar se vuelve ahí
+  const returnTo = volver?.startsWith("/equipos/") ? volver : undefined;
   const { supabase, user, profile } = await requireUser();
   const staff = isStaff(profile);
 
@@ -48,7 +53,7 @@ export default async function AthleteForm({
         <h2 className={`${rajdhani.className} text-2xl font-bold`}>
           {isNew ? "Nuevo atleta" : staff ? "Editar atleta" : "Mis datos"}
         </h2>
-        <AthleteFormClient id={id} athlete={a} />
+        <AthleteFormClient id={id} athlete={a} returnTo={returnTo} />
 
         {!isNew && staff && (
           <form action={deleteAthlete}>

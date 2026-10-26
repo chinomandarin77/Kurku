@@ -118,6 +118,12 @@
   --color-bad-text: #b91c1c;
   --color-info: #2563eb;
   --color-info-soft: #eff6ff;
+
+  /* menú lateral oscuro (estilo XPS) */
+  --color-nav: #262c37; /* fondo */
+  --color-nav-2: #333b48; /* hover / separadores */
+  --color-nav-ink: #e6eaf0; /* texto  12:1 */
+  --color-nav-ink-2: #a3adbb; /* títulos de grupo  6.3:1 */
   --color-info-text: #1d4ed8;
 
   --radius-card: 14px;

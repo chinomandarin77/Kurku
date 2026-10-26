@@ -26,10 +26,13 @@ export default function RoutineEditor({
   athleteName,
   initial,
   isNew = false,
+  backHref = "/rutina",
 }: {
   athleteId: string;
   athleteName: string;
   isNew?: boolean;
+  /** null = sin link de volver (p. ej. dentro de la vista en columnas) */
+  backHref?: string | null;
   initial: { title: string; subtitle: string; days: Days; info: InfoSection[] };
 }) {
   const [title, setTitle] = useState(initial.title);
@@ -89,11 +92,13 @@ export default function RoutineEditor({
 
   return (
     <div>
-      <Link href="/rutina" className="text-sm text-ink-3 hover:text-brand-text">
-        ← Rutinas
-      </Link>
+      {backHref && (
+        <Link href={backHref} className="text-sm text-ink-3 hover:text-brand-text">
+          ← Rutinas
+        </Link>
+      )}
 
-      <div className="mt-2">
+      <div className={backHref ? "mt-2" : ""}>
         <input
           aria-label="Título de la rutina"
           value={title}

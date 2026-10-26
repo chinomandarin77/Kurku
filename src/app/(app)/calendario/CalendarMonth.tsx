@@ -16,11 +16,13 @@ export default function CalendarMonth({
   events,
   canCreate,
   athletes,
+  defaultAthleteId,
 }: {
   days: Day[];
   events: EventLite[];
   canCreate: boolean;
   athletes: { id: string; full_name: string }[];
+  defaultAthleteId?: string;
 }) {
   const [anchor, setAnchor] = useState<string | null>(null);
   const [hover, setHover] = useState<string | null>(null);
@@ -140,6 +142,7 @@ export default function CalendarMonth({
         <EventDialog
           range={range}
           athletes={athletes}
+          defaultAthleteId={defaultAthleteId}
           onClose={() => setRange(null)}
           onSaved={() => setRange(null)}
         />

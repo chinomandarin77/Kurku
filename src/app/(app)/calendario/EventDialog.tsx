@@ -26,11 +26,14 @@ const longDate = (d: string) =>
 export default function EventDialog({
   range,
   athletes,
+  defaultAthleteId,
   onClose,
   onSaved,
 }: {
   range: { from: string; to: string } | null;
   athletes: { id: string; full_name: string }[];
+  /** atleta elegido de entrada en "Para" (vista de un deportista) */
+  defaultAthleteId?: string;
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -131,7 +134,7 @@ export default function EventDialog({
               </Select>
             </Field>
             <Field label="Para">
-              <Select name="athlete_id">
+              <Select name="athlete_id" defaultValue={defaultAthleteId ?? ""}>
                 <option value="">Todo el equipo</option>
                 {athletes.map((a) => (
                   <option key={a.id} value={a.id}>

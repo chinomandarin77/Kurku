@@ -14,6 +14,7 @@ export const OPTIONAL_MODULES = [
 ] as const;
 
 export type NavItem = { key: string; href: string; label: string };
+export type NavGroup = { title?: string; items: NavItem[] };
 
 const ATHLETE_PRIMARY: NavItem[] = [
   { key: "dashboard", href: "/dashboard", label: "Hoy" },
@@ -28,33 +29,52 @@ const ATHLETE_MORE: NavItem[] = [
   { key: "cuenta", href: "/cuenta", label: "Mi cuenta" },
 ];
 
-const STAFF_PRIMARY: NavItem[] = [
-  { key: "dashboard", href: "/dashboard", label: "Panel" },
-  { key: "calendario", href: "/calendario", label: "Calendario" },
-  { key: "atletas", href: "/atletas", label: "Atletas" },
-  { key: "pagina-equipo", href: "/pagina-equipo", label: "Equipo" },
-];
-const STAFF_MORE: NavItem[] = [
-  { key: "rutina", href: "/rutina", label: "Rutina" },
-  { key: "salud", href: "/salud", label: "Salud" },
-  { key: "lesiones", href: "/lesiones", label: "Lesiones" },
-  { key: "entrenamientos", href: "/entrenamientos", label: "Entrenamientos" },
-  { key: "mensajes", href: "/mensajes", label: "Mensajes" },
-  { key: "noticias", href: "/noticias", label: "Noticias" },
-  { key: "miembros", href: "/equipo/miembros", label: "Miembros" },
-  { key: "cuenta", href: "/cuenta", label: "Mi cuenta" },
-];
+// Staff: menú estilo XPS. "Equipos" es la puerta de entrada a cada
+// deportista (columnas Equipos → Deportistas → secciones del atleta).
+// Lesiones y Entrenamientos salen del menú (las rutas siguen existiendo).
+const S = {
+  dashboard: { key: "dashboard", href: "/dashboard", label: "Panel" },
+  equipos: { key: "equipos", href: "/equipos", label: "Equipos" },
+  mensajes: { key: "mensajes", href: "/mensajes", label: "Mensajes" },
+  calendario: { key: "calendario", href: "/calendario", label: "Calendario del equipo" },
+  rutina: { key: "rutina", href: "/rutina", label: "Rutinas" },
+  salud: { key: "salud", href: "/salud", label: "Salud" },
+  noticias: { key: "noticias", href: "/noticias", label: "Noticias" },
+  paginaEquipo: { key: "pagina-equipo", href: "/pagina-equipo", label: "Página del equipo" },
+  miembros: { key: "miembros", href: "/equipo/miembros", label: "Miembros" },
+  cuenta: { key: "cuenta", href: "/cuenta", label: "Mi cuenta" },
+} satisfies Record<string, NavItem>;
+
+const ALWAYS = new Set(["equipos", "miembros", "cuenta"]);
 
 export function navFor(
   role: Profile["role"],
   hidden: Set<string>
-): { primary: NavItem[]; more: NavItem[] } {
-  const drop = (items: NavItem[]) =>
-    items.filter((i) => i.key === "miembros" || i.key === "cuenta" || !hidden.has(i.key));
+): { primary: NavItem[]; more: NavItem[]; groups: NavGroup[] } {
+  const drop = (items: NavItem[]) => items.filter((i) => ALWAYS.has(i.key) || !hidden.has(i.key));
 
   if (role === "athlete") {
-    return { primary: drop(ATHLETE_PRIMARY), more: drop(ATHLETE_MORE) };
+    const primary = drop(ATHLETE_PRIMARY);
+    const more = drop(ATHLETE_MORE);
+    return { primary, more, groups: [{ items: primary }, { title: "Más", items: more }] };
   }
-  const more = STAFF_MORE.filter((i) => i.key !== "miembros" || role === "admin");
-  return { primary: drop(STAFF_PRIMARY), more: drop(more) };
+
+  const groups: NavGroup[] = [
+    { items: drop([S.dashboard, S.equipos, S.mensajes]) },
+    { title: "Espacio de trabajo", items: drop([S.calendario, S.rutina, S.salud, S.noticias]) },
+    {
+      title: "Equipo",
+      items: drop([S.paginaEquipo, ...(role === "admin" ? [S.miembros] : []), S.cuenta]),
+    },
+  ].filter((g) => g.items.length > 0);
+
+  // móvil: barra inferior con lo más usado, el resto en "Más"
+  const all = groups.flatMap((g) => g.items);
+  const primaryKeys = ["dashboard", "equipos", "calendario", "mensajes"];
+  const primary = primaryKeys
+    .map((k) => all.find((i) => i.key === k))
+    .filter((i): i is NavItem => !!i)
+    .map((i) => (i.key === "calendario" ? { ...i, label: "Calendario" } : i));
+  const more = all.filter((i) => !primaryKeys.includes(i.key));
+  return { primary, more, groups };
 }

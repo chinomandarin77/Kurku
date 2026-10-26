@@ -4,38 +4,50 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import NavIcon from "./NavIcon";
 import { rajdhani } from "./fonts";
-import type { NavItem } from "./modules";
+import type { NavGroup, NavItem } from "./modules";
+import { isCompactPath } from "./SidebarFrame";
 
-export default function SideNav({
-  primary,
-  more,
-}: {
-  primary: NavItem[];
-  more: NavItem[];
-}) {
+export default function SideNav({ groups }: { groups: NavGroup[] }) {
   const pathname = usePathname();
+  const compact = isCompactPath(pathname);
+  // en modo compacto el texto queda para lectores de pantalla y tooltip
+  const label = compact ? "sr-only 2xl:not-sr-only" : "";
 
   const item = (n: NavItem) => {
-    const active = pathname.startsWith(n.href);
+    const active = pathname === n.href || pathname.startsWith(`${n.href}/`);
     return (
       <Link
         key={n.href}
         href={n.href}
-        className={`flex items-center gap-3 rounded-lg px-3 py-2 transition ${
-          active ? "bg-brand-soft text-brand-text" : "text-ink-2 hover:bg-sunken hover:text-ink"
+        aria-current={active ? "page" : undefined}
+        title={compact ? n.label : undefined}
+        className={`flex items-center gap-3.5 py-2.5 ${compact ? "justify-center px-0 2xl:justify-start 2xl:px-5" : "px-5"} transition focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white ${
+          active ? "bg-brand-strong text-white" : "text-nav-ink hover:bg-nav-2"
         }`}
       >
-        <NavIcon name={n.key} className="h-[18px] w-[18px] shrink-0" />
-        {n.label}
+        <NavIcon name={n.key} className="h-5 w-5 shrink-0" />
+        <span className={label}>{n.label}</span>
       </Link>
     );
   };
 
   return (
-    <nav className={`${rajdhani.className} flex-1 space-y-0.5 overflow-y-auto px-3 py-2 text-sm font-medium`}>
-      {primary.map(item)}
-      {more.length > 0 && <p className="px-3 pb-1 pt-5 text-xs font-normal text-ink-3">Más</p>}
-      {more.map(item)}
+    <nav className={`${rajdhani.className} flex-1 overflow-y-auto pb-4 text-[15px] font-medium`}>
+      {groups.map((g, i) => (
+        <div key={g.title ?? i} className={i > 0 ? "mt-4" : ""}>
+          {g.title && (
+            <p
+              className={`px-5 pb-1.5 pt-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-nav-ink-2 ${
+                compact ? "hidden 2xl:block" : ""
+              }`}
+            >
+              {g.title}
+            </p>
+          )}
+          {g.title && compact && <hr className="mx-4 mb-2 border-nav-2 2xl:hidden" />}
+          {g.items.map(item)}
+        </div>
+      ))}
     </nav>
   );
 }

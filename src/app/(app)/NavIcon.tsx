@@ -54,6 +54,24 @@ const PATHS: Record<string, React.ReactNode> = {
       <path d="M2 20c0-3 2.7-5.5 6-5.5s6 2.5 6 5.5M12 20c0-3 2.7-5.5 6-5.5s4 2.5 4 5.5" />
     </>
   ),
+  equipos: (
+    <>
+      <circle cx="6" cy="6" r="1.8" />
+      <circle cx="12" cy="6" r="1.8" />
+      <circle cx="18" cy="6" r="1.8" />
+      <circle cx="6" cy="12.5" r="1.8" />
+      <circle cx="12" cy="12.5" r="1.8" />
+      <circle cx="18" cy="12.5" r="1.8" />
+      <path d="M3.5 21c0-2 1.1-3.5 2.5-3.5S8.5 19 8.5 21M9.5 21c0-2 1.1-3.5 2.5-3.5s2.5 1.5 2.5 3.5M15.5 21c0-2 1.1-3.5 2.5-3.5s2.5 1.5 2.5 3.5" />
+    </>
+  ),
+  perfil: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <circle cx="9" cy="11" r="2.5" />
+      <path d="M5.5 17c.6-1.8 1.9-2.8 3.5-2.8s2.9 1 3.5 2.8M15 9.5h3M15 13h3" />
+    </>
+  ),
   mas: (
     <>
       <circle cx="5" cy="12" r="1.5" fill="currentColor" stroke="none" />

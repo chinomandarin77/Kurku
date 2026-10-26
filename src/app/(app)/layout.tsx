@@ -7,6 +7,7 @@ import HeaderSettings from "./HeaderSettings";
 import { navFor } from "./modules";
 import BottomNav from "./BottomNav";
 import SideNav from "./SideNav";
+import SidebarFrame from "./SidebarFrame";
 
 const PREVIEW_LABEL: Record<string, string> = {
   coach: "Coach",
@@ -38,7 +39,9 @@ function Brand({ team }: { team: Team | null }) {
             {(team?.name ?? "K").charAt(0).toUpperCase()}
           </span>
         )}
-        <span className={`${rajdhani.className} truncate text-xl font-bold`}>
+        <span
+          className={`${rajdhani.className} truncate text-xl font-bold group-data-[compact=true]/side:sr-only 2xl:group-data-[compact=true]/side:not-sr-only`}
+        >
           {team?.name ?? "Kurku"}
         </span>
       </Link>
@@ -70,7 +73,7 @@ export default async function AppLayout({
     .single<Team>();
 
   const hidden = new Set(team?.hidden_modules ?? []);
-  const { primary, more } = navFor(profile.role, hidden);
+  const { primary, more, groups } = navFor(profile.role, hidden);
 
   const account = (up: boolean) => (
     <>
@@ -86,15 +89,15 @@ export default async function AppLayout({
 
   return (
     <div className="flex flex-1 bg-canvas text-ink">
-      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-line bg-surface lg:flex">
-        <div className="px-5 py-5">
+      <SidebarFrame>
+        <div className="px-5 py-5 group-data-[compact=true]/side:px-[18px] 2xl:group-data-[compact=true]/side:px-5">
           <Brand team={team} />
         </div>
-        <SideNav primary={primary} more={more} />
-        <div className="flex items-center gap-2 border-t border-line px-5 py-4">
+        <SideNav groups={groups} />
+        <div className="flex items-center gap-2 border-t border-nav-2 px-5 py-4 group-data-[compact=true]/side:flex-col group-data-[compact=true]/side:px-0 2xl:group-data-[compact=true]/side:flex-row 2xl:group-data-[compact=true]/side:px-5">
           {account(true)}
         </div>
-      </aside>
+      </SidebarFrame>
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="relative z-20 flex items-center gap-3 border-b border-line bg-surface px-6 py-3 sm:px-10 lg:hidden">

@@ -54,5 +54,6 @@ export async function addEvents(formData: FormData): Promise<{ error?: string }>
   }
 
   revalidatePath("/calendario");
+  revalidatePath("/equipos", "layout");
   return {};
 }
