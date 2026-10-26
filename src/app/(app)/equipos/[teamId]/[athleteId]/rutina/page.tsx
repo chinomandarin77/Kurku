@@ -6,10 +6,15 @@ import { getAthlete, staffContext } from "../../../data";
 // Mismo editor que /rutina/[athleteId], dentro de la vista en columnas.
 export default async function AthleteRoutinePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ teamId: string; athleteId: string }>;
+  searchParams: Promise<{ dia?: string }>;
 }) {
   const { teamId, athleteId } = await params;
+  // ?dia=0..6 llega desde el calendario (click en el día de rutina)
+  const { dia } = await searchParams;
+  const initialDay = dia && /^[0-6]$/.test(dia) ? Number(dia) : undefined;
   const [{ supabase }, athlete] = await Promise.all([staffContext(), getAthlete(teamId, athleteId)]);
 
   const { data: routine } = await supabase
@@ -27,7 +32,8 @@ export default async function AthleteRoutinePage({
   return (
     <div className="max-w-5xl">
       <RoutineEditor
-        key={athleteId}
+        key={`${athleteId}-${initialDay ?? ""}`}
+        initialDay={initialDay}
         athleteId={athleteId}
         athleteName={athlete.full_name}
         isNew={!hasContent}

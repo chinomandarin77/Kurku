@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireUser, isAdmin } from "@/lib/auth";
+import { isMissingFunction } from "@/lib/teams";
 
 export async function removeMember(formData: FormData) {
   const { supabase, profile, user } = await requireUser();
@@ -10,6 +11,13 @@ export async function removeMember(formData: FormData) {
   const id = String(formData.get("id") || "");
   if (id === user.id) throw new Error("No puedes sacarte a ti mismo.");
 
+  // 0022: lo saca solo de este equipo (si está en otros, sigue ahí) y deja
+  // su ficha de atleta con el historial, desvinculada de la cuenta
+  const rpc = await supabase.rpc("remove_member", { p_profile_id: id });
+  if (!rpc.error) return revalidatePath("/equipo/miembros");
+  if (!isMissingFunction(rpc.error)) throw new Error(rpc.error.message);
+
+  // antes de la migración 0022
   await supabase.from("athletes").delete().eq("profile_id", id);
 
   const { error } = await supabase
@@ -35,6 +43,11 @@ export async function setMemberRole(formData: FormData) {
   if (id === user.id && role !== "admin") {
     throw new Error("No puedes quitarte el rol de administrador a ti mismo.");
   }
+
+  // 0022: el rol es por equipo (team_members)
+  const rpc = await supabase.rpc("set_member_role", { p_profile_id: id, p_role: role });
+  if (!rpc.error) return revalidatePath("/equipo/miembros");
+  if (!isMissingFunction(rpc.error)) throw new Error(rpc.error.message);
 
   if (role !== "admin") {
     const { count } = await supabase

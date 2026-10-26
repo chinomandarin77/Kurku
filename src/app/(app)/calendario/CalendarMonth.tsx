@@ -8,7 +8,11 @@ import { chipClass } from "./eventColors";
 
 type Day = { key: string; num: number; inMonth: boolean; isToday: boolean };
 
+/** Rutina semanal del atleta, por día de la semana (0 = domingo). */
+export type RoutineDayChip = { label: string; href: string };
+
 const MAX_CHIPS = 4;
+const MAX_CHIPS_TALL = 12;
 const WEEKDAYS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 
 export default function CalendarMonth({
@@ -17,13 +21,21 @@ export default function CalendarMonth({
   canCreate,
   athletes,
   defaultAthleteId,
+  routineByWeekday,
+  tall = false,
 }: {
   days: Day[];
   events: EventLite[];
   canCreate: boolean;
   athletes: { id: string; full_name: string }[];
   defaultAthleteId?: string;
+  /** muestra el día de rutina en cada casilla, con link para editarlo */
+  routineByWeekday?: Partial<Record<number, RoutineDayChip>>;
+  /** vista semana: casillas altas y más eventos por día */
+  tall?: boolean;
 }) {
+  const maxChips = tall ? MAX_CHIPS_TALL : MAX_CHIPS;
+  const cellH = tall ? "min-h-[360px]" : "min-h-[100px] sm:min-h-[128px]";
   const [anchor, setAnchor] = useState<string | null>(null);
   const [hover, setHover] = useState<string | null>(null);
   const [range, setRange] = useState<{ from: string; to: string } | null>(null);
@@ -96,16 +108,17 @@ export default function CalendarMonth({
           {days.map((d) => {
             // días de otros meses: casilla vacía, sin número, eventos ni click
             if (!d.inMonth) {
-              return <div key={d.key} aria-hidden className="min-h-[100px] bg-sunken sm:min-h-[128px]" />;
+              return <div key={d.key} aria-hidden className={`${cellH} bg-sunken`} />;
             }
             const dayEvents = byDay.get(d.key) ?? [];
+            const routine = routineByWeekday?.[new Date(`${d.key}T12:00:00`).getDay()];
             const selected = sel && d.key >= sel.from && d.key <= sel.to;
             return (
               <div
                 key={d.key}
                 onPointerDown={(e) => onPointerDown(e, d.key)}
                 onPointerEnter={() => dragging && setHover(d.key)}
-                className={`relative flex min-h-[100px] flex-col p-1.5 transition-colors duration-100 sm:min-h-[128px] ${
+                className={`relative flex ${cellH} flex-col p-1.5 transition-colors duration-100 ${
                   selected ? "bg-brand-soft ring-1 ring-inset ring-brand" : "bg-surface"
                 } ${canCreate && !selected ? "hover:bg-sunken" : ""}`}
               >
@@ -125,11 +138,21 @@ export default function CalendarMonth({
                   {d.num}
                 </span>
                 <div className="pointer-events-none relative mt-1 flex flex-1 flex-col gap-1">
-                  {dayEvents.slice(0, MAX_CHIPS).map((e) => (
-                    <Chip key={e.id} e={e} count={Math.min(dayEvents.length, MAX_CHIPS)} />
+                  {dayEvents.slice(0, maxChips).map((e) => (
+                    <Chip key={e.id} e={e} count={tall ? 1 : Math.min(dayEvents.length + (routine ? 1 : 0), maxChips)} grow={!tall} />
                   ))}
-                  {dayEvents.length > MAX_CHIPS && (
-                    <p className="text-[10px] text-ink-3">+{dayEvents.length - MAX_CHIPS} más</p>
+                  {dayEvents.length > maxChips && (
+                    <p className="text-[10px] text-ink-3">+{dayEvents.length - maxChips} más</p>
+                  )}
+                  {routine && (
+                    <Link
+                      href={routine.href}
+                      onPointerDown={(ev) => ev.stopPropagation()}
+                      title={`Rutina: ${routine.label} · click para editar este día`}
+                      className="pointer-events-auto relative mt-auto truncate rounded-md border border-dashed border-line-strong px-2 py-0.5 text-[11px] leading-tight text-ink-2 transition hover:border-brand hover:text-brand-text"
+                    >
+                      {routine.label}
+                    </Link>
                   )}
                 </div>
               </div>
@@ -151,7 +174,7 @@ export default function CalendarMonth({
   );
 }
 
-function Chip({ e, count }: { e: EventLite; count: number }) {
+function Chip({ e, count, grow = true }: { e: EventLite; count: number; grow?: boolean }) {
   // con pocos eventos el texto es más grande y puede ocupar varias líneas
   const text = count === 1 ? "line-clamp-4 text-sm" : count === 2 ? "line-clamp-2 text-xs" : "truncate text-[11px]";
   const body = (
@@ -165,7 +188,7 @@ function Chip({ e, count }: { e: EventLite; count: number }) {
     <Link
       href={`/calendario/${e.id}`}
       onPointerDown={(ev) => ev.stopPropagation()}
-      className={`pointer-events-auto relative flex min-h-6 flex-1 items-center rounded-md px-2 py-1 leading-tight transition hover:brightness-95 ${chipClass(e.color, e.kind)}`}
+      className={`pointer-events-auto relative flex min-h-6 ${grow ? "flex-1" : ""} items-center rounded-md px-2 py-1 leading-tight transition hover:brightness-95 ${chipClass(e.color, e.kind)}`}
     >
       <span className={`min-w-0 ${text}`}>{body}</span>
     </Link>

@@ -4,6 +4,7 @@ import { requireUser, isStaff } from "@/lib/auth";
 import { rajdhani } from "../fonts";
 import PageHead from "../PageHead";
 import CalendarMonth from "./CalendarMonth";
+import AthleteFilter from "./AthleteFilter";
 import type { EventLite } from "./EventDialog";
 
 async function delEvent(formData: FormData) {
@@ -34,12 +35,25 @@ function mondayOf(d: Date) {
 export default async function CalendarioPage({
   searchParams,
 }: {
-  searchParams: Promise<{ d?: string }>;
+  searchParams: Promise<{ d?: string; vista?: string; atleta?: string }>;
 }) {
   const { supabase, profile } = await requireUser();
   const staff = isStaff(profile);
   const sp = await searchParams;
-  const anchor = sp.d && !Number.isNaN(Date.parse(sp.d)) ? new Date(sp.d) : new Date();
+  const anchor = sp.d && !Number.isNaN(Date.parse(sp.d)) ? new Date(`${sp.d.slice(0, 10)}T12:00:00`) : new Date();
+  const week = sp.vista === "semana";
+  const athleteFilter = staff && sp.atleta && /^[0-9a-f-]{36}$/i.test(sp.atleta) ? sp.atleta : "";
+
+  // links que conservan vista / filtro
+  const href = (o: { d?: string | null; vista?: boolean; atleta?: string }) => {
+    const p = new URLSearchParams();
+    if (o.d) p.set("d", o.d);
+    if (o.vista ?? week) p.set("vista", "semana");
+    const a = o.atleta ?? athleteFilter;
+    if (a) p.set("atleta", a);
+    const q = p.toString();
+    return q ? `/calendario?${q}` : "/calendario";
+  };
 
   const [{ data: events }, { data: athletes }] = await Promise.all([
     supabase.from("events").select("*").order("starts_at"),
@@ -47,7 +61,10 @@ export default async function CalendarioPage({
       ? supabase.from("athletes").select("id, full_name").eq("active", true).order("full_name")
       : Promise.resolve({ data: null }),
   ]);
-  const list: EventLite[] = (events ?? []).map((e) => ({
+  const list: EventLite[] = (events ?? [])
+    // un deportista: sus eventos + los de todo el equipo
+    .filter((e) => !athleteFilter || e.athlete_id === athleteFilter || e.athlete_id == null)
+    .map((e) => ({
     id: e.id,
     title: e.title,
     kind: e.kind,
@@ -58,21 +75,41 @@ export default async function CalendarioPage({
   }));
 
   const monthStart = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
-  const gridStart = mondayOf(monthStart);
   const todayKey = ymd(new Date());
-  const lastOfMonth = new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 0);
-  const weeks = Math.ceil((((monthStart.getDay() + 6) % 7) + lastOfMonth.getDate()) / 7);
-  const days = Array.from({ length: weeks * 7 }, (_, i) => {
-    const d = addDays(gridStart, i);
-    return {
-      key: ymd(d),
-      num: d.getDate(),
-      inMonth: d.getMonth() === monthStart.getMonth(),
-      isToday: ymd(d) === todayKey,
-    };
-  });
-
-  const label = monthStart.toLocaleDateString("es-PE", { month: "long", year: "numeric" });
+  let days: { key: string; num: number; inMonth: boolean; isToday: boolean }[];
+  let label: string;
+  let prevD: string, nextD: string;
+  if (week) {
+    const start = mondayOf(anchor);
+    days = Array.from({ length: 7 }, (_, i) => {
+      const d = addDays(start, i);
+      return { key: ymd(d), num: d.getDate(), inMonth: true, isToday: ymd(d) === todayKey };
+    });
+    const end = addDays(start, 6);
+    const f = (d: Date) => d.toLocaleDateString("es-PE", { day: "numeric", month: "short" });
+    label = `Semana del ${f(start)} al ${f(end)}`;
+    prevD = ymd(addDays(start, -7));
+    nextD = ymd(addDays(start, 7));
+  } else {
+    const gridStart = mondayOf(monthStart);
+    const lastOfMonth = new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 0);
+    const weeks = Math.ceil((((monthStart.getDay() + 6) % 7) + lastOfMonth.getDate()) / 7);
+    days = Array.from({ length: weeks * 7 }, (_, i) => {
+      const d = addDays(gridStart, i);
+      return {
+        key: ymd(d),
+        num: d.getDate(),
+        inMonth: d.getMonth() === monthStart.getMonth(),
+        isToday: ymd(d) === todayKey,
+      };
+    });
+    const m = monthStart.toLocaleDateString("es-PE", { month: "long" });
+    label = `${m.charAt(0).toUpperCase()}${m.slice(1)} ${monthStart.getFullYear()}`;
+    prevD = ymd(addMonths(monthStart, -1));
+    nextD = ymd(addMonths(monthStart, 1));
+  }
+  const filterHrefs: Record<string, string> = { "": href({ d: sp.d ?? null, atleta: "" }) };
+  for (const a of athletes ?? []) filterHrefs[a.id] = href({ d: sp.d ?? null, atleta: a.id });
   const navBtn =
     "rounded-lg border border-line px-2.5 py-1.5 text-ink-2 transition hover:bg-sunken focus-visible:outline-2 focus-visible:outline-brand-strong";
 
@@ -82,27 +119,55 @@ export default async function CalendarioPage({
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className={`${rajdhani.className} text-xl font-bold capitalize tracking-tight`}>{label}</h2>
+          <h2 className={`${rajdhani.className} text-xl font-bold tracking-tight`}>{label}</h2>
           {staff && (
             <p className="text-xs text-ink-3">
               Haz click en un día, o arrastra sobre varios días, para crear un evento.
             </p>
           )}
         </div>
-        <div className="flex items-center gap-2">
-          <Link href={`/calendario?d=${ymd(addMonths(monthStart, -1))}`} aria-label="Mes anterior" className={navBtn}>
+        <div className="flex flex-wrap items-center gap-2">
+          {staff && (athletes?.length ?? 0) > 0 && (
+            <AthleteFilter athletes={athletes ?? []} value={athleteFilter} hrefFor={filterHrefs} />
+          )}
+          <div role="group" aria-label="Vista" className="flex rounded-lg border border-line bg-surface p-0.5 text-sm">
+            {[
+              { on: false, text: "Mes" },
+              { on: true, text: "Semana" },
+            ].map((o) => (
+              <Link
+                key={o.text}
+                href={href({ d: sp.d ?? null, vista: o.on })}
+                aria-current={week === o.on ? "true" : undefined}
+                className={`rounded-md px-3 py-1 transition ${
+                  week === o.on ? "bg-brand-strong font-medium text-white" : "text-ink-2 hover:text-ink"
+                }`}
+              >
+                {o.text}
+              </Link>
+            ))}
+          </div>
+          <Link href={href({ d: prevD })} aria-label={week ? "Semana anterior" : "Mes anterior"} className={navBtn}>
             ←
           </Link>
-          <Link href="/calendario" className={`${navBtn} text-sm font-medium`}>
+          <Link href={href({ d: null })} className={`${navBtn} text-sm font-medium`}>
             Hoy
           </Link>
-          <Link href={`/calendario?d=${ymd(addMonths(monthStart, 1))}`} aria-label="Mes siguiente" className={navBtn}>
+          <Link href={href({ d: nextD })} aria-label={week ? "Semana siguiente" : "Mes siguiente"} className={navBtn}>
             →
           </Link>
         </div>
       </div>
 
-      <CalendarMonth key={days.find((d) => d.inMonth)!.key} days={days} events={list} canCreate={staff} athletes={athletes ?? []} />
+      <CalendarMonth
+        key={`${days[0].key}-${week}-${athleteFilter}`}
+        days={days}
+        events={list}
+        canCreate={staff}
+        athletes={athletes ?? []}
+        defaultAthleteId={athleteFilter || undefined}
+        tall={week}
+      />
 
       {staff && (
         <details className="rounded-xl border border-line bg-surface p-5">

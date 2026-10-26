@@ -7,12 +7,21 @@ import NavIcon from "../NavIcon";
 import { rajdhani } from "../fonts";
 import Avatar from "./Avatar";
 import { ATHLETE_SECTIONS, isSection } from "./sections";
+import { switchTeam } from "./actions";
 import type { AthleteLite, TeamLite } from "./data";
 
 // Navegación en columnas estilo XPS: cada columna vive en su propio layout,
 // así al hacer click se abre la siguiente a la derecha sin perder las de antes.
 //
 // En móvil solo se ve la columna más profunda (con link de volver).
+
+const ROLE_LABEL: Record<string, string> = {
+  admin: "Administrador",
+  coach: "Coach",
+  fisico: "Preparador físico",
+  nutricionista: "Nutricionista",
+  athlete: "Atleta",
+};
 
 const colBase = "flex shrink-0 flex-col border-r border-line bg-surface max-lg:min-h-[calc(100dvh-4rem)] max-lg:pb-20 lg:h-full";
 
@@ -65,23 +74,53 @@ export function TeamsColumn({ teams }: { teams: TeamLite[] }) {
       <ul className="flex-1 overflow-y-auto py-2">
         {teams.map((t) => {
           const active = t.id === activeTeam;
+          const body = (
+            <>
+              <Avatar url={t.logo_url} name={t.name} size={32} square />
+              <span className={`min-w-0 flex-1 text-left ${compact ? "lg:hidden" : ""}`}>
+                <span className="block truncate">{t.name}</span>
+                {teams.length > 1 && (
+                  <span className="block truncate text-xs font-normal text-ink-3">
+                    {ROLE_LABEL[t.role] ?? t.role}
+                  </span>
+                )}
+              </span>
+              {!compact && <Chevron />}
+            </>
+          );
+          const cls = `${rowClass(active)} w-full ${compact ? "lg:justify-center lg:px-0" : ""}`;
           return (
             <li key={t.id}>
-              <Link
-                href={`/equipos/${t.id}`}
-                title={compact ? t.name : undefined}
-                aria-current={active ? "true" : undefined}
-                className={`${rowClass(active)} ${compact ? "lg:justify-center lg:px-0" : ""}`}
-              >
-                <Avatar url={t.logo_url} name={t.name} size={32} square />
-                <span className={`min-w-0 flex-1 truncate ${compact ? "lg:hidden" : ""}`}>{t.name}</span>
-                {!compact && <Chevron />}
-              </Link>
+              {t.is_active ? (
+                <Link href={`/equipos/${t.id}`} title={compact ? t.name : undefined} aria-current={active ? "true" : undefined} className={cls}>
+                  {body}
+                </Link>
+              ) : (
+                // otro equipo: un click lo deja como equipo activo y lo abre
+                <form action={switchTeam}>
+                  <input type="hidden" name="team_id" value={t.id} />
+                  <button type="submit" title={compact ? t.name : `Cambiar a ${t.name}`} className={cls}>
+                    {body}
+                  </button>
+                </form>
+              )}
             </li>
           );
         })}
         {!teams.length && <li className="px-4 py-6 text-sm text-ink-3">No tienes equipos todavía.</li>}
       </ul>
+      <Link
+        href="/equipo/nuevo"
+        title="Crear otro equipo"
+        className={`flex items-center gap-2 border-t border-line px-4 py-3 text-sm text-ink-3 transition hover:bg-sunken hover:text-brand-text ${
+          compact ? "lg:justify-center lg:px-0" : ""
+        }`}
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4 shrink-0" aria-hidden>
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+        <span className={compact ? "lg:sr-only" : ""}>Nuevo equipo</span>
+      </Link>
     </nav>
   );
 }

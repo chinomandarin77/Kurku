@@ -1,5 +1,6 @@
 import Link from "next/link";
-import CalendarMonth from "../../../../calendario/CalendarMonth";
+import CalendarMonth, { type RoutineDayChip } from "../../../../calendario/CalendarMonth";
+import type { Days } from "../../../../rutina-lib/types";
 import type { EventLite } from "../../../../calendario/EventDialog";
 import { rajdhani } from "../../../../fonts";
 import { athleteHref, getAthlete, staffContext, teamAthletes } from "../../../data";
@@ -47,7 +48,18 @@ export default async function AthleteCalendarPage({
     .lte("starts_at", `${ymd(addDays(gridStart, weeks * 7 + 1))}T23:59:59Z`)
     .order("starts_at");
   q = withTeam ? q.or(`athlete_id.eq.${athleteId},athlete_id.is.null`) : q.eq("athlete_id", athleteId);
-  const { data: events } = await q;
+  const [{ data: events }, { data: routine }] = await Promise.all([
+    q,
+    supabase.from("routines").select("days").eq("athlete_id", athleteId).maybeSingle<{ days: Days }>(),
+  ]);
+
+  // la rutina semanal se ve en cada día; click = editar ese día de la rutina
+  const routineByWeekday: Partial<Record<number, RoutineDayChip>> = {};
+  for (const [k, d] of Object.entries(routine?.days ?? {})) {
+    if (!d || d.kind === "rest") continue;
+    const label = d.title || (d.kind === "gym" ? "Gym" : "Actividad");
+    routineByWeekday[Number(k)] = { label, href: `${athleteHref(teamId, athleteId, "rutina")}?dia=${k}` };
+  }
 
   const list: EventLite[] = (events ?? []).map((e) => ({
     id: e.id,
@@ -122,7 +134,11 @@ export default async function AthleteCalendarPage({
         canCreate
         athletes={athletes.filter((a) => a.active || a.id === athleteId)}
         defaultAthleteId={athleteId}
+        routineByWeekday={routineByWeekday}
       />
+      <p className="mt-2 text-xs text-ink-3">
+        Los recuadros punteados son su rutina semanal (gym u otra actividad): haz click para editar ese día.
+      </p>
     </div>
   );
 }

@@ -2,13 +2,12 @@ import type { Profile } from "@/lib/auth";
 
 // Herramientas que el admin puede prender/apagar en el nav del equipo.
 // Las que no están acá (Página del equipo, Panel, Miembros) van siempre.
+// (Atletas, Lesiones y Entrenamientos ya no están en el menú: los
+// deportistas se ven desde Equipos.)
 export const OPTIONAL_MODULES = [
-  { key: "atletas", href: "/atletas", label: "Atletas" },
   { key: "rutina", href: "/rutina", label: "Rutina" },
-  { key: "entrenamientos", href: "/entrenamientos", label: "Entrenamientos" },
   { key: "calendario", href: "/calendario", label: "Calendario" },
   { key: "salud", href: "/salud", label: "Salud" },
-  { key: "lesiones", href: "/lesiones", label: "Lesiones" },
   { key: "mensajes", href: "/mensajes", label: "Mensajes" },
   { key: "noticias", href: "/noticias", label: "Noticias" },
 ] as const;

@@ -1,16 +1,17 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { requireUser } from "@/lib/auth";
+import { requireUser, isStaff } from "@/lib/auth";
 
 export async function createTeam(_prevState: string | null, formData: FormData) {
-  const { supabase, profile } = await requireUser();
-  if (profile?.team_id) redirect("/dashboard");
+  const { supabase, profile, realProfile } = await requireUser();
+  const another = !!profile?.team_id;
+  if (another && !isStaff(realProfile)) redirect("/dashboard");
 
   const name = String(formData.get("name") || "").trim();
   if (!name) return "Falta el nombre del equipo.";
 
-  const { error } = await supabase.rpc("create_team_for_me", {
+  const { data: teamId, error } = await supabase.rpc("create_team_for_me", {
     p_name: name,
     p_location: String(formData.get("location") || "") || null,
     p_description: String(formData.get("description") || "") || null,
@@ -18,5 +19,5 @@ export async function createTeam(_prevState: string | null, formData: FormData) 
   });
   if (error) return error.message;
 
-  redirect("/dashboard?welcome=1");
+  redirect(another ? `/equipos/${teamId}` : "/dashboard?welcome=1");
 }

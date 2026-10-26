@@ -8,6 +8,8 @@ import { navFor } from "./modules";
 import BottomNav from "./BottomNav";
 import SideNav from "./SideNav";
 import SidebarFrame from "./SidebarFrame";
+import TeamSwitcher from "./TeamSwitcher";
+import { fetchMyTeams } from "@/lib/teams";
 
 const PREVIEW_LABEL: Record<string, string> = {
   coach: "Coach",
@@ -72,6 +74,11 @@ export default async function AppLayout({
     .eq("id", profile.team_id)
     .single<Team>();
 
+  const myTeams = await fetchMyTeams(supabase, {
+    team_id: profile.team_id,
+    role: realProfile?.role ?? profile.role,
+  });
+
   const hidden = new Set(team?.hidden_modules ?? []);
   const { primary, more, groups } = navFor(profile.role, hidden);
 
@@ -90,8 +97,13 @@ export default async function AppLayout({
   return (
     <div className="flex flex-1 bg-canvas text-ink">
       <SidebarFrame>
-        <div className="px-5 py-5 group-data-[compact=true]/side:px-[18px] 2xl:group-data-[compact=true]/side:px-5">
-          <Brand team={team} />
+        <div className="flex items-center gap-1 px-5 py-5 group-data-[compact=true]/side:px-[18px] 2xl:group-data-[compact=true]/side:px-5">
+          <div className="min-w-0 flex-1">
+            <Brand team={team} />
+          </div>
+          <div className="group-data-[compact=true]/side:hidden 2xl:group-data-[compact=true]/side:block">
+            <TeamSwitcher teams={myTeams} dark />
+          </div>
         </div>
         <SideNav groups={groups} />
         <div className="flex items-center gap-2 border-t border-nav-2 px-5 py-4 group-data-[compact=true]/side:flex-col group-data-[compact=true]/side:px-0 2xl:group-data-[compact=true]/side:flex-row 2xl:group-data-[compact=true]/side:px-5">
@@ -102,6 +114,7 @@ export default async function AppLayout({
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="relative z-20 flex items-center gap-3 border-b border-line bg-surface px-6 py-3 sm:px-10 lg:hidden">
           <Brand team={team} />
+          <TeamSwitcher teams={myTeams} />
           <div className="ml-auto flex items-center gap-3">{account(false)}</div>
         </header>
 

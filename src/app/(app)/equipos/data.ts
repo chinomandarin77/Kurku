@@ -1,13 +1,14 @@
 import { cache } from "react";
 import { notFound, redirect } from "next/navigation";
 import { requireUser, isStaff } from "@/lib/auth";
+import { fetchMyTeams, type MyTeam } from "@/lib/teams";
 
 // Datos compartidos por los layouts y páginas de /equipos. `cache` hace que
 // cada consulta corra una sola vez por request aunque la pidan varias capas.
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export type TeamLite = { id: string; name: string; logo_url: string | null; sport: string };
+export type TeamLite = MyTeam;
 
 export type AthleteLite = {
   id: string;
@@ -34,18 +35,14 @@ export const staffContext = cache(async () => {
 });
 
 /**
- * Equipos que el coach puede abrir. Hoy un perfil pertenece a un solo
- * equipo (profiles.team_id); cuando exista el coach multi-equipo, esta es
- * la única consulta que hay que cambiar.
+ * Equipos del coach (team_members). Solo el "activo" tiene datos visibles
+ * (el RLS filtra por profiles.team_id); para ver otro hay que cambiarse
+ * con switch_team (ver ./actions.ts).
  */
 export const myTeams = cache(async (): Promise<TeamLite[]> => {
-  const { supabase, profile } = await staffContext();
-  const { data } = await supabase
-    .from("teams")
-    .select("id, name, logo_url, sport")
-    .eq("id", profile.team_id!)
-    .order("name");
-  return (data ?? []) as TeamLite[];
+  const { supabase, realProfile, profile } = await staffContext();
+  // con la vista previa de rol, el rol real es el que manda en la base
+  return fetchMyTeams(supabase, { team_id: profile.team_id, role: realProfile?.role ?? profile.role });
 });
 
 export const getTeam = cache(async (teamId: string): Promise<TeamLite> => {

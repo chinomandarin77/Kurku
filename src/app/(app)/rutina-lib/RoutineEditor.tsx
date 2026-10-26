@@ -27,19 +27,22 @@ export default function RoutineEditor({
   initial,
   isNew = false,
   backHref = "/rutina",
+  initialDay,
 }: {
   athleteId: string;
   athleteName: string;
   isNew?: boolean;
   /** null = sin link de volver (p. ej. dentro de la vista en columnas) */
   backHref?: string | null;
+  /** día de la semana abierto al entrar (0 = domingo); por defecto hoy */
+  initialDay?: number;
   initial: { title: string; subtitle: string; days: Days; info: InfoSection[] };
 }) {
   const [title, setTitle] = useState(initial.title);
   const [subtitle, setSubtitle] = useState(initial.subtitle);
   const [days, setDays] = useState<Days>(initial.days);
   const [info, setInfo] = useState<InfoSection[]>(initial.info);
-  const [current, setCurrent] = useState(new Date().getDay());
+  const [current, setCurrent] = useState(initialDay ?? new Date().getDay());
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
