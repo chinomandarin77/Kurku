@@ -10,6 +10,7 @@ import SideNav from "./SideNav";
 import SidebarFrame from "./SidebarFrame";
 import TeamSwitcher from "./TeamSwitcher";
 import { fetchMyTeams } from "@/lib/teams";
+import { isPlatformAdmin } from "@/lib/admin";
 
 const PREVIEW_LABEL: Record<string, string> = {
   coach: "Coach",
@@ -74,10 +75,10 @@ export default async function AppLayout({
     .eq("id", profile.team_id)
     .single<Team>();
 
-  const myTeams = await fetchMyTeams(supabase, {
-    team_id: profile.team_id,
-    role: realProfile?.role ?? profile.role,
-  });
+  const [myTeams, kurkuAdmin] = await Promise.all([
+    fetchMyTeams(supabase, { team_id: profile.team_id, role: realProfile?.role ?? profile.role }),
+    isPlatformAdmin(supabase),
+  ]);
 
   const hidden = new Set(team?.hidden_modules ?? []);
   const { primary, more, groups } = navFor(profile.role, hidden);
@@ -106,6 +107,16 @@ export default async function AppLayout({
           </div>
         </div>
         <SideNav groups={groups} />
+        {kurkuAdmin && (
+          <Link
+            href="/admin"
+            title="Back-office de Kurku"
+            className="mx-3 mb-2 flex items-center gap-2 rounded-lg border border-nav-2 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-nav-ink-2 hover:text-nav-ink group-data-[compact=true]/side:justify-center group-data-[compact=true]/side:px-0 2xl:group-data-[compact=true]/side:justify-start 2xl:group-data-[compact=true]/side:px-3"
+          >
+            <span className="h-2 w-2 shrink-0 bg-brand" />
+            <span className="group-data-[compact=true]/side:sr-only 2xl:group-data-[compact=true]/side:not-sr-only">Admin Kurku</span>
+          </Link>
+        )}
         <div className="flex items-center gap-2 border-t border-nav-2 px-5 py-4 group-data-[compact=true]/side:flex-col group-data-[compact=true]/side:px-0 2xl:group-data-[compact=true]/side:flex-row 2xl:group-data-[compact=true]/side:px-5">
           {account(true)}
         </div>
