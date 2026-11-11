@@ -6,6 +6,7 @@ import WelcomeModal from "../WelcomeModal";
 import { Card, CardHeader, Empty } from "../ui";
 import { getTodayCheckinStatus } from "../today";
 import ViewAllToggle from "./ViewAllToggle";
+import { formAppliesTo, localYmd, type Form } from "@/lib/forms";
 
 type Load = {
   athlete_id: string;
@@ -192,7 +193,7 @@ async function AthleteHome({
   monday.setDate(monday.getDate() - dow);
   const weekStart = monday.toISOString().slice(0, 10);
 
-  const [checkin, { data: routine }, { data: checkRow }, { data: nextEvents }] = await Promise.all([
+  const [checkin, { data: routine }, { data: checkRow }, { data: nextEvents }, { data: myGroupRows }] = await Promise.all([
     getTodayCheckinStatus(supabase, profile),
     myAthleteId
       ? supabase.from("routines").select("title, days").eq("athlete_id", myAthleteId).maybeSingle()
@@ -208,11 +209,15 @@ async function AthleteHome({
       : Promise.resolve({ data: null }),
     supabase
       .from("events")
-      .select("id, title, kind, starts_at, athlete_id")
+      .select("*")
       .gte("starts_at", new Date().toISOString())
       .order("starts_at")
-      .limit(5),
+      .limit(30),
+    myAthleteId
+      ? supabase.from("athlete_group_members").select("group_id").eq("athlete_id", myAthleteId)
+      : Promise.resolve({ data: null }),
   ]);
+  const myGroups = new Set((myGroupRows ?? []).map((g) => g.group_id as string));
 
   type RoutineDay = {
     kind: "gym" | "other" | "rest";
@@ -222,12 +227,26 @@ async function AthleteHome({
     exercises?: unknown[];
   };
   const todayPlan = (routine?.days as Record<string, RoutineDay> | undefined)?.[String(weekday)];
+  // formularios del coach que le tocan hoy y todavía no respondió
+  let pendingForms = 0;
+  if (myAthleteId) {
+    const [{ data: forms }, { data: asg }, { data: resp }] = await Promise.all([
+      supabase.from("forms").select("*").eq("active", true),
+      supabase.from("form_assignments").select("form_id, athlete_id").eq("athlete_id", myAthleteId),
+      supabase.from("form_responses").select("form_id").eq("athlete_id", myAthleteId).eq("response_date", localYmd()),
+    ]);
+    const set = new Set((asg ?? []).map((a) => `${a.form_id}:${a.athlete_id}`));
+    const done = new Set((resp ?? []).map((r) => r.form_id as string));
+    pendingForms = ((forms ?? []) as Form[]).filter((f) => formAppliesTo(f, myAthleteId, weekday, set) && !done.has(f.id)).length;
+  }
   const doneCount = checkRow?.done_indexes?.length ?? 0;
   const totalEx = todayPlan?.exercises?.length ?? 0;
 
   const nextEvent = (
-    (nextEvents as { id: string; title: string; kind: string; starts_at: string; athlete_id: string | null }[] | null) ?? []
-  ).find((e) => !e.athlete_id || e.athlete_id === myAthleteId);
+    (nextEvents as { id: string; title: string; kind: string; starts_at: string; athlete_id: string | null; group_id?: string | null }[] | null) ?? []
+  ).find(
+    (e) => (!e.athlete_id && !e.group_id) || e.athlete_id === myAthleteId || (!!e.group_id && myGroups.has(e.group_id)),
+  );
 
   const rutinaSub = !todayPlan
     ? "Sin plan para hoy"
@@ -251,6 +270,21 @@ async function AthleteHome({
     <div className="space-y-6">
       <WelcomeModal show={welcome} />
       <PageHead eyebrow={new Date().toLocaleDateString("es-PE", { weekday: "long", day: "numeric", month: "long" })} title="Hoy" />
+
+      {pendingForms > 0 && (
+        <Link
+          href="/formularios"
+          className="flex items-center justify-between gap-3 rounded-[14px] border border-brand/40 bg-brand-soft px-5 py-4 transition hover:border-brand"
+        >
+          <span>
+            <span className="block font-semibold text-ink">
+              📝 Tienes {pendingForms} formulario{pendingForms === 1 ? "" : "s"} por responder hoy
+            </span>
+            <span className="text-sm text-ink-2">Te toma menos de un minuto.</span>
+          </span>
+          <span className="text-brand-text">Responder →</span>
+        </Link>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-3">
         <BigTile href="/rutina" emoji="🏋️" title="Mi rutina" subtitle={rutinaSub} />

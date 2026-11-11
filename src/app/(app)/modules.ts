@@ -23,6 +23,7 @@ const ATHLETE_PRIMARY: NavItem[] = [
   { key: "mensajes", href: "/mensajes", label: "Mensajes" },
 ];
 const ATHLETE_MORE: NavItem[] = [
+  { key: "formularios", href: "/formularios", label: "Formularios" },
   { key: "salud", href: "/salud", label: "Salud" },
   { key: "noticias", href: "/noticias", label: "Noticias" },
   { key: "cuenta", href: "/cuenta", label: "Mi cuenta" },
@@ -37,6 +38,7 @@ const S = {
   mensajes: { key: "mensajes", href: "/mensajes", label: "Mensajes" },
   calendario: { key: "calendario", href: "/calendario", label: "Calendario del equipo" },
   rutina: { key: "rutina", href: "/rutina", label: "Rutinas" },
+  formularios: { key: "formularios", href: "/formularios", label: "Formularios" },
   salud: { key: "salud", href: "/salud", label: "Salud" },
   noticias: { key: "noticias", href: "/noticias", label: "Noticias" },
   paginaEquipo: { key: "pagina-equipo", href: "/pagina-equipo", label: "Página del equipo" },
@@ -60,7 +62,7 @@ export function navFor(
 
   const groups: NavGroup[] = [
     { items: drop([S.dashboard, S.equipos, S.mensajes]) },
-    { title: "Espacio de trabajo", items: drop([S.calendario, S.rutina, S.salud, S.noticias]) },
+    { title: "Espacio de trabajo", items: drop([S.calendario, S.rutina, S.formularios, S.salud, S.noticias]) },
     {
       title: "Equipo",
       items: drop([S.paginaEquipo, ...(role === "admin" ? [S.miembros] : []), S.cuenta]),

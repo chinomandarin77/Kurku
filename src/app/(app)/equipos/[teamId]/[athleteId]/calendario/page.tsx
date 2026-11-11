@@ -3,7 +3,7 @@ import CalendarMonth, { type RoutineDayChip } from "../../../../calendario/Calen
 import type { Days } from "../../../../rutina-lib/types";
 import type { EventLite } from "../../../../calendario/EventDialog";
 import { rajdhani } from "../../../../fonts";
-import { athleteHref, getAthlete, staffContext, teamAthletes } from "../../../data";
+import { athleteHref, eventIsFor, getAthlete, staffContext, teamAthletes, teamGroups } from "../../../data";
 import SectionHead from "../SectionHead";
 
 const ymd = (d: Date) =>
@@ -21,10 +21,11 @@ export default async function AthleteCalendarPage({
   const { teamId, athleteId } = await params;
   const sp = await searchParams;
   const withTeam = sp.equipo !== "0";
-  const [{ supabase }, athlete, athletes] = await Promise.all([
+  const [{ supabase }, athlete, athletes, groups] = await Promise.all([
     staffContext(),
     getAthlete(teamId, athleteId),
     teamAthletes(teamId),
+    teamGroups(teamId),
   ]);
 
   const anchor = sp.d && /^\d{4}-\d{2}(-\d{2})?$/.test(sp.d) ? new Date(`${sp.d.slice(0, 7)}-01T12:00:00`) : new Date();
@@ -40,14 +41,13 @@ export default async function AthleteCalendarPage({
   });
 
   // margen de un día a cada lado por las horas guardadas como UTC
-  let q = supabase
+  const q = supabase
     .from("events")
-    .select("id, title, kind, starts_at, plan_type, all_day, color, athlete_id")
+    .select("*")
     .eq("team_id", teamId)
     .gte("starts_at", `${ymd(addDays(gridStart, -1))}T00:00:00Z`)
     .lte("starts_at", `${ymd(addDays(gridStart, weeks * 7 + 1))}T23:59:59Z`)
     .order("starts_at");
-  q = withTeam ? q.or(`athlete_id.eq.${athleteId},athlete_id.is.null`) : q.eq("athlete_id", athleteId);
   const [{ data: events }, { data: routine }] = await Promise.all([
     q,
     supabase.from("routines").select("days").eq("athlete_id", athleteId).maybeSingle<{ days: Days }>(),
@@ -61,7 +61,8 @@ export default async function AthleteCalendarPage({
     routineByWeekday[Number(k)] = { label, href: `${athleteHref(teamId, athleteId, "rutina")}?dia=${k}` };
   }
 
-  const list: EventLite[] = (events ?? []).map((e) => ({
+  // suyos + de sus grupos (+ los de todo el equipo, si está prendido)
+  const list: EventLite[] = (events ?? []).filter(eventIsFor(athleteId, groups, { includeTeam: withTeam })).map((e) => ({
     id: e.id,
     title: e.title,
     kind: e.kind,
@@ -111,7 +112,7 @@ export default async function AthleteCalendarPage({
         <div role="group" aria-label="Qué eventos ver" className="flex rounded-lg border border-line bg-surface p-0.5 text-sm">
           {[
             { on: true, text: "Con eventos del equipo" },
-            { on: false, text: "Solo los suyos" },
+            { on: false, text: "Solo los suyos y de sus grupos" },
           ].map((o) => (
             <Link
               key={o.text}
@@ -133,6 +134,7 @@ export default async function AthleteCalendarPage({
         events={list}
         canCreate
         athletes={athletes.filter((a) => a.active || a.id === athleteId)}
+        groups={groups.map((g) => ({ id: g.id, name: g.name }))}
         defaultAthleteId={athleteId}
         routineByWeekday={routineByWeekday}
       />

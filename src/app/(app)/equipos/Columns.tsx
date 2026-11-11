@@ -8,7 +8,7 @@ import { rajdhani } from "../fonts";
 import Avatar from "./Avatar";
 import { ATHLETE_SECTIONS, isSection } from "./sections";
 import { switchTeam } from "./actions";
-import type { AthleteLite, TeamLite } from "./data";
+import type { AthleteLite, GroupLite, TeamLite } from "./data";
 
 // Navegación en columnas estilo XPS: cada columna vive en su propio layout,
 // así al hacer click se abre la siguiente a la derecha sin perder las de antes.
@@ -130,14 +130,18 @@ export function TeamsColumn({ teams }: { teams: TeamLite[] }) {
 export function AthletesColumn({
   team,
   athletes,
+  groups = [],
   showBack,
 }: {
   team: TeamLite;
   athletes: AthleteLite[];
+  groups?: GroupLite[];
   showBack: boolean;
 }) {
   const segs = useSelectedLayoutSegments();
-  const activeAthlete = segs[0];
+  const groupsOpen = segs[0] === "grupos";
+  const activeAthlete = groupsOpen ? undefined : segs[0];
+  const [groupFilter, setGroupFilter] = useState<string | null>(null);
   // al cambiar de deportista se mantiene la sección abierta (p. ej. Calendario)
   const section = isSection(segs[1]) ? segs[1] : null;
   const [q, setQ] = useState("");
@@ -145,17 +149,20 @@ export function AthletesColumn({
   const list = useMemo(() => {
     const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
     const needle = norm(q.trim());
-    const filtered = needle ? athletes.filter((a) => norm(a.full_name).includes(needle)) : athletes;
+    const inGroup = groupFilter ? new Set(groups.find((g) => g.id === groupFilter)?.athlete_ids ?? []) : null;
+    const filtered = athletes.filter(
+      (a) => (!needle || norm(a.full_name).includes(needle)) && (!inGroup || inGroup.has(a.id)),
+    );
     // activos primero
     return [...filtered].sort((a, b) => Number(b.active) - Number(a.active));
-  }, [athletes, q]);
+  }, [athletes, q, groupFilter, groups]);
 
-  const overviewActive = !activeAthlete;
+  const overviewActive = !activeAthlete && !groupsOpen;
 
   return (
     <nav
       aria-label="Deportistas"
-      className={`${colBase} ${activeAthlete ? "max-lg:hidden" : "w-full"} lg:w-64`}
+      className={`${colBase} ${activeAthlete || groupsOpen ? "max-lg:hidden" : "w-full"} lg:w-64`}
     >
       {showBack && (
         <Link href="/equipos" className="flex items-center gap-1 border-b border-line px-4 py-2 text-sm text-ink-3 hover:text-brand-text lg:hidden">
@@ -194,6 +201,23 @@ export function AthletesColumn({
             className="w-full rounded-lg border border-line bg-sunken py-1.5 pl-8 pr-3 text-sm text-ink outline-none placeholder:text-ink-3 focus:border-brand focus:bg-surface focus:ring-1 focus:ring-brand"
           />
         </label>
+        {groups.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-1" role="group" aria-label="Filtrar por grupo">
+            {[{ id: null as string | null, name: "Todos" }, ...groups].map((g) => (
+              <button
+                key={g.id ?? "all"}
+                type="button"
+                aria-pressed={groupFilter === g.id}
+                onClick={() => setGroupFilter(g.id)}
+                className={`rounded-full px-2.5 py-0.5 text-xs transition ${
+                  groupFilter === g.id ? "bg-brand-strong text-white" : "bg-sunken text-ink-2 hover:text-ink"
+                }`}
+              >
+                {g.name}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       <ul className="flex-1 overflow-y-auto py-2">
@@ -206,7 +230,16 @@ export function AthletesColumn({
             <span className="text-xs tabular-nums text-ink-3">{athletes.length}</span>
           </Link>
         </li>
-        <li aria-hidden className="mx-4 my-1.5 border-t border-line max-lg:hidden" />
+        <li>
+          <Link href={`/equipos/${team.id}/grupos`} aria-current={groupsOpen ? "true" : undefined} className={rowClass(groupsOpen)}>
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sunken text-ink-2">
+              <NavIcon name="grupos" className="h-4 w-4" />
+            </span>
+            <span className="min-w-0 flex-1 truncate">Grupos</span>
+            <span className="text-xs tabular-nums text-ink-3">{groups.length || ""}</span>
+          </Link>
+        </li>
+        <li aria-hidden className="mx-4 my-1.5 border-t border-line" />
         {list.map((a) => {
           const active = a.id === activeAthlete;
           return (

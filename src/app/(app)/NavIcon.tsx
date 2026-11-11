@@ -65,6 +65,20 @@ const PATHS: Record<string, React.ReactNode> = {
       <path d="M3.5 21c0-2 1.1-3.5 2.5-3.5S8.5 19 8.5 21M9.5 21c0-2 1.1-3.5 2.5-3.5s2.5 1.5 2.5 3.5M15.5 21c0-2 1.1-3.5 2.5-3.5s2.5 1.5 2.5 3.5" />
     </>
   ),
+  formularios: (
+    <>
+      <rect x="5" y="3" width="14" height="18" rx="2" />
+      <path d="M9 3.5V5h6V3.5M8.5 10l1.5 1.5 3-3M8.5 16h7" />
+    </>
+  ),
+  grupos: (
+    <>
+      <circle cx="12" cy="7" r="2.5" />
+      <circle cx="5.5" cy="15" r="2.5" />
+      <circle cx="18.5" cy="15" r="2.5" />
+      <path d="M10.5 9.2 7 12.8M13.5 9.2l3.5 3.6M8 15h8" />
+    </>
+  ),
   perfil: (
     <>
       <rect x="3" y="4" width="18" height="16" rx="2" />

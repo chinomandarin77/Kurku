@@ -2,12 +2,17 @@ import Link from "next/link";
 import { rajdhani } from "../../fonts";
 import { Badge, Empty, LinkButton } from "../../ui";
 import Avatar from "../Avatar";
-import { athleteHref, getTeam, staffContext, teamAthletes } from "../data";
+import { athleteHref, eventIsFor, getTeam, staffContext, teamAthletes, teamGroups } from "../data";
 
 // Vista "Todo el equipo": una tarjeta por deportista con lo del día.
 export default async function TeamOverviewPage({ params }: { params: Promise<{ teamId: string }> }) {
   const { teamId } = await params;
-  const [{ supabase }, team, athletes] = await Promise.all([staffContext(), getTeam(teamId), teamAthletes(teamId)]);
+  const [{ supabase }, team, athletes, groups] = await Promise.all([
+    staffContext(),
+    getTeam(teamId),
+    teamAthletes(teamId),
+    teamGroups(teamId),
+  ]);
   const today = new Date().toISOString().slice(0, 10);
 
   const [{ data: checkins }, { data: routines }, { data: events }] = await Promise.all([
@@ -15,7 +20,7 @@ export default async function TeamOverviewPage({ params }: { params: Promise<{ t
     supabase.from("routines").select("athlete_id").eq("team_id", teamId),
     supabase
       .from("events")
-      .select("title, starts_at, athlete_id")
+      .select("*")
       .eq("team_id", teamId)
       .gte("starts_at", `${today}T00:00:00Z`)
       .order("starts_at")
@@ -25,9 +30,7 @@ export default async function TeamOverviewPage({ params }: { params: Promise<{ t
   const checked = new Set((checkins ?? []).map((c) => c.athlete_id as string));
   const withRoutine = new Set((routines ?? []).map((r) => r.athlete_id as string));
   const nextFor = (athleteId: string) =>
-    (events ?? []).find((e) => e.athlete_id === athleteId || e.athlete_id == null) as
-      | { title: string; starts_at: string }
-      | undefined;
+    (events ?? []).find(eventIsFor(athleteId, groups)) as { title: string; starts_at: string } | undefined;
 
   const active = athletes.filter((a) => a.active);
   const fmt = (iso: string) =>

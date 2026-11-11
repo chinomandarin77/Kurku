@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Card, CardHeader, Empty } from "../../../ui";
 import TrendChart from "../../../atletas/[id]/TrendChart";
 import { MOOD, SLEEP, SORE, scaleWord } from "../../../salud/scale";
-import { ageFrom, athleteHref, getAthlete, staffContext } from "../../data";
+import { ageFrom, athleteHref, eventIsFor, getAthlete, staffContext, teamGroups } from "../../data";
 import SectionHead from "./SectionHead";
 
 type Checkin = {
@@ -22,7 +22,7 @@ export default async function AthleteSummaryPage({
   params: Promise<{ teamId: string; athleteId: string }>;
 }) {
   const { teamId, athleteId } = await params;
-  const [{ supabase }, a] = await Promise.all([staffContext(), getAthlete(teamId, athleteId)]);
+  const [{ supabase }, a, groups] = await Promise.all([staffContext(), getAthlete(teamId, athleteId), teamGroups(teamId)]);
   const today = new Date().toISOString().slice(0, 10);
 
   const [{ data: checkins }, { data: events }, { data: routine }] = await Promise.all([
@@ -34,16 +34,18 @@ export default async function AthleteSummaryPage({
       .limit(30),
     supabase
       .from("events")
-      .select("id, title, starts_at, all_day, athlete_id")
+      .select("*")
       .eq("team_id", teamId)
-      .or(`athlete_id.eq.${athleteId},athlete_id.is.null`)
       .gte("starts_at", `${today}T00:00:00Z`)
       .order("starts_at")
-      .limit(5),
+      .limit(60),
     supabase.from("routines").select("title, updated_at").eq("athlete_id", athleteId).maybeSingle(),
   ]);
 
   const rows = (checkins ?? []) as Checkin[];
+  const myGroups = groups.filter((g) => g.athlete_ids.includes(athleteId));
+  const groupName = new Map(groups.map((g) => [g.id, g.name]));
+  const upcoming = (events ?? []).filter(eventIsFor(athleteId, groups)).slice(0, 5);
   const last = rows[0];
   const age = ageFrom(a.birthdate);
   const href = (s?: string) => athleteHref(teamId, athleteId, s);
@@ -59,7 +61,8 @@ export default async function AthleteSummaryPage({
     ["Clase", a.boat_class ?? "—"],
     ["Edad", age != null ? `${age} años` : "—"],
     ["Peso", a.weight_kg ? `${a.weight_kg} kg` : "—"],
-    ["Cuenta", a.profile_id ? "Vinculada" : "Sin cuenta"],
+    ["Cuenta", a.profile_id ? "Vinculada ✓" : "Sin cuenta · mandar link"],
+    ["Grupos", myGroups.map((g) => g.name).join(", ") || "—"],
   ];
 
   return (
@@ -115,15 +118,19 @@ export default async function AthleteSummaryPage({
 
         <Card>
           <CardHeader title="Próximos eventos" action={more(href("calendario"), "Calendario")} />
-          {!events?.length ? (
+          {!upcoming.length ? (
             <Empty title="Nada planificado." />
           ) : (
             <ul className="space-y-2 text-sm">
-              {events.map((e) => (
+              {upcoming.map((e) => (
                 <li key={e.id} className="flex items-baseline gap-3">
                   <span className="w-24 shrink-0 text-xs capitalize text-ink-3">{fmtDay(e.starts_at)}</span>
                   <span className="min-w-0 flex-1 truncate text-ink">{e.title}</span>
-                  {!e.athlete_id && <span className="shrink-0 text-xs text-ink-3">equipo</span>}
+                  {e.group_id ? (
+                    <span className="shrink-0 text-xs text-ink-3">{groupName.get(e.group_id) ?? "grupo"}</span>
+                  ) : (
+                    !e.athlete_id && <span className="shrink-0 text-xs text-ink-3">equipo</span>
+                  )}
                 </li>
               ))}
             </ul>

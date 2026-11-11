@@ -20,6 +20,7 @@ export default function CalendarMonth({
   events,
   canCreate,
   athletes,
+  groups,
   defaultAthleteId,
   routineByWeekday,
   tall = false,
@@ -28,6 +29,8 @@ export default function CalendarMonth({
   events: EventLite[];
   canCreate: boolean;
   athletes: { id: string; full_name: string }[];
+  groups?: { id: string; name: string }[];
+  /** "Para" preseleccionado: id de deportista o "g:<id>" de grupo */
   defaultAthleteId?: string;
   /** muestra el día de rutina en cada casilla, con link para editarlo */
   routineByWeekday?: Partial<Record<number, RoutineDayChip>>;
@@ -165,6 +168,7 @@ export default function CalendarMonth({
         <EventDialog
           range={range}
           athletes={athletes}
+          groups={groups}
           defaultAthleteId={defaultAthleteId}
           onClose={() => setRange(null)}
           onSaved={() => setRange(null)}

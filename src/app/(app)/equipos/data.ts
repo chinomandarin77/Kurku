@@ -87,3 +87,32 @@ export function ageFrom(birthdate: string | null) {
 
 export const athleteHref = (teamId: string, athleteId: string, section?: string | null) =>
   `/equipos/${teamId}/${athleteId}${section ? `/${section}` : ""}`;
+
+export type GroupLite = { id: string; name: string; athlete_ids: string[] };
+
+/** Grupos del equipo con sus deportistas (vacío si falta la migración 0023). */
+export const teamGroups = cache(async (teamId: string): Promise<GroupLite[]> => {
+  const { supabase } = await staffContext();
+  const [{ data: groups, error }, { data: members }] = await Promise.all([
+    supabase.from("athlete_groups").select("id, name").eq("team_id", teamId).order("name"),
+    supabase.from("athlete_group_members").select("group_id, athlete_id"),
+  ]);
+  if (error) return [];
+  return (groups ?? []).map((g) => ({
+    id: g.id as string,
+    name: g.name as string,
+    athlete_ids: (members ?? []).filter((m) => m.group_id === g.id).map((m) => m.athlete_id as string),
+  }));
+});
+
+type EventTarget = { athlete_id: string | null; group_id?: string | null };
+
+/** ¿Este evento es para el deportista? (todo el equipo, suyo o de uno de sus grupos) */
+export function eventIsFor(athleteId: string, groups: GroupLite[], opts: { includeTeam?: boolean } = {}) {
+  const mine = new Set(groups.filter((g) => g.athlete_ids.includes(athleteId)).map((g) => g.id));
+  const includeTeam = opts.includeTeam ?? true;
+  return (e: EventTarget) =>
+    e.athlete_id === athleteId ||
+    (!!e.group_id && mine.has(e.group_id)) ||
+    (includeTeam && e.athlete_id == null && !e.group_id);
+}

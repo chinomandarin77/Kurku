@@ -1,0 +1,98 @@
+"use client";
+
+import { useEffect, useState, useTransition } from "react";
+import { rajdhani } from "../fonts";
+import { Button, Card } from "../ui";
+import { athleteInviteLink } from "./actions";
+
+/** Cuenta del deportista: si no tiene, el coach le genera y le manda su link. */
+export default function AccessCard({
+  athleteId,
+  athleteName,
+  teamName,
+  linked,
+  initialToken,
+  highlight = false,
+}: {
+  athleteId: string;
+  athleteName: string;
+  teamName: string;
+  linked: boolean;
+  initialToken: string | null;
+  highlight?: boolean;
+}) {
+  const [token, setToken] = useState(initialToken);
+  const [origin, setOrigin] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  useEffect(() => setOrigin(window.location.origin), []);
+
+  const link = token && origin ? `${origin}/acceso/${token}` : "";
+  const first = athleteName.split(" ")[0];
+  const message = `Hola ${first}! Te creé tu cuenta de ${teamName} en Kurku. Entra con este link para ver tu calendario, rutinas y formularios: ${link}`;
+
+  const get = (renew: boolean) =>
+    start(async () => {
+      setError(null);
+      const r = await athleteInviteLink(athleteId, renew);
+      if (r.error) setError(r.error);
+      else setToken(r.token ?? null);
+    });
+
+  return (
+    <Card className={highlight ? "border-brand/50 bg-brand-soft" : ""}>
+      <h2 className={`${rajdhani.className} text-lg font-bold`}>Acceso a Kurku</h2>
+      {linked ? (
+        <p className="mt-1 text-sm text-ok-text">✓ {first} ya tiene su cuenta vinculada.</p>
+      ) : (
+        <>
+          <p className="mt-1 text-sm text-ink-2">
+            {first} todavía no tiene cuenta. Mándale su link personal: al abrirlo crea su contraseña y entra directo a esta ficha.
+          </p>
+          {!token ? (
+            <Button type="button" variant="primary" size="sm" className="mt-3" disabled={pending} onClick={() => get(false)}>
+              {pending ? "Generando…" : "Generar link de acceso"}
+            </Button>
+          ) : (
+            <div className="mt-3 space-y-2">
+              <code className="block truncate rounded-lg border border-line bg-surface px-3 py-2 text-xs text-brand-text">{link || "…"}</code>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="primary"
+                  onClick={async () => {
+                    await navigator.clipboard.writeText(link);
+                    setCopied(true);
+                    setTimeout(() => setCopied(false), 1500);
+                  }}
+                >
+                  {copied ? "¡Copiado!" : "Copiar link"}
+                </Button>
+                <a
+                  href={`https://wa.me/?text=${encodeURIComponent(message)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center rounded-lg border border-line bg-surface px-3 py-1.5 text-sm font-semibold text-ink-2 hover:border-brand hover:text-ink"
+                >
+                  Enviar por WhatsApp
+                </a>
+                <a
+                  href={`mailto:?subject=${encodeURIComponent(`Tu cuenta de ${teamName} en Kurku`)}&body=${encodeURIComponent(message)}`}
+                  className="inline-flex items-center rounded-lg border border-line bg-surface px-3 py-1.5 text-sm font-semibold text-ink-2 hover:border-brand hover:text-ink"
+                >
+                  Enviar por correo
+                </a>
+              </div>
+              <button type="button" disabled={pending} onClick={() => get(true)} className="text-xs text-ink-3 hover:text-ink hover:underline">
+                Crear un link nuevo (el anterior deja de servir)
+              </button>
+            </div>
+          )}
+        </>
+      )}
+      {error && <p className="mt-2 text-sm text-bad-text">{error}</p>}
+    </Card>
+  );
+}

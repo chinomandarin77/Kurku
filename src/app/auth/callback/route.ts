@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${origin}/auth/reset`);
   }
 
-  if (next && next.startsWith("/unirse/")) {
+  if (next && (next.startsWith("/unirse/") || next.startsWith("/acceso/"))) {
     return NextResponse.redirect(`${origin}${next}`);
   }
 

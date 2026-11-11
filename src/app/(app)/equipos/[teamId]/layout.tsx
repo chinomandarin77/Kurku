@@ -1,7 +1,7 @@
 import { AthletesColumn } from "../Columns";
 import { switchTeam } from "../actions";
 import { rajdhani } from "../../fonts";
-import { getTeam, myTeams, teamAthletes } from "../data";
+import { getTeam, myTeams, teamAthletes, teamGroups } from "../data";
 
 // Columna 2 (Deportistas del equipo elegido).
 export default async function TeamLayout({
@@ -12,7 +12,12 @@ export default async function TeamLayout({
   params: Promise<{ teamId: string }>;
 }) {
   const { teamId } = await params;
-  const [team, athletes, teams] = await Promise.all([getTeam(teamId), teamAthletes(teamId), myTeams()]);
+  const [team, athletes, teams, groups] = await Promise.all([
+    getTeam(teamId),
+    teamAthletes(teamId),
+    myTeams(),
+    teamGroups(teamId),
+  ]);
 
   // solo el equipo activo tiene datos visibles: si llegan por link a otro, se ofrece cambiar
   if (!team.is_active) {
@@ -34,7 +39,7 @@ export default async function TeamLayout({
 
   return (
     <>
-      <AthletesColumn team={team} athletes={athletes} showBack={teams.length > 1} />
+      <AthletesColumn team={team} athletes={athletes} groups={groups} showBack={teams.length > 1} />
       {children}
     </>
   );

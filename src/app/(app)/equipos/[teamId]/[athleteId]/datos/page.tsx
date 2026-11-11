@@ -1,21 +1,44 @@
 import AthleteFormClient from "../../../../atletas/AthleteFormClient";
 import { deleteAthlete } from "../../../../atletas/actions";
-import { athleteHref, getAthlete } from "../../../data";
+import { athleteHref, getAthlete, getTeam, staffContext } from "../../../data";
+import AccessCard from "../../../AccessCard";
 import SectionHead from "../SectionHead";
 
 export default async function AthleteDataPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ teamId: string; athleteId: string }>;
+  searchParams: Promise<{ nuevo?: string }>;
 }) {
   const { teamId, athleteId } = await params;
-  const athlete = await getAthlete(teamId, athleteId);
+  const { nuevo } = await searchParams;
+  const [{ supabase }, athlete, team] = await Promise.all([staffContext(), getAthlete(teamId, athleteId), getTeam(teamId)]);
+
+  // link ya generado (si la migración 0023 está aplicada y existe)
+  const { data: invite } = athlete.profile_id
+    ? { data: null }
+    : await supabase.from("athlete_invites").select("token").eq("athlete_id", athleteId).maybeSingle();
 
   return (
     <div className="max-w-md space-y-4">
       <SectionHead title="Datos personales" />
-      <AthleteFormClient
+      {nuevo && (
+        <p className="rounded-lg bg-ok-soft px-3 py-2 text-sm text-ok-text">
+          Deportista creado. Ahora mándale su link para que entre a Kurku.
+        </p>
+      )}
+      <AccessCard
         key={athleteId}
+        athleteId={athleteId}
+        athleteName={athlete.full_name}
+        teamName={team.name}
+        linked={!!athlete.profile_id}
+        initialToken={(invite?.token as string | undefined) ?? null}
+        highlight={!!nuevo}
+      />
+      <AthleteFormClient
+        key={`f-${athleteId}`}
         id={athleteId}
         athlete={athlete}
         returnTo={athleteHref(teamId, athleteId)}

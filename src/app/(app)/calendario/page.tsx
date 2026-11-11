@@ -42,7 +42,8 @@ export default async function CalendarioPage({
   const sp = await searchParams;
   const anchor = sp.d && !Number.isNaN(Date.parse(sp.d)) ? new Date(`${sp.d.slice(0, 10)}T12:00:00`) : new Date();
   const week = sp.vista === "semana";
-  const athleteFilter = staff && sp.atleta && /^[0-9a-f-]{36}$/i.test(sp.atleta) ? sp.atleta : "";
+  // filtro: "" = todo el equipo · <id> = un deportista · g:<id> = un grupo
+  const athleteFilter = staff && sp.atleta && /^(g:)?[0-9a-f-]{36}$/i.test(sp.atleta) ? sp.atleta : "";
 
   // links que conservan vista / filtro
   const href = (o: { d?: string | null; vista?: boolean; atleta?: string }) => {
@@ -55,15 +56,38 @@ export default async function CalendarioPage({
     return q ? `/calendario?${q}` : "/calendario";
   };
 
-  const [{ data: events }, { data: athletes }] = await Promise.all([
+  const [{ data: events }, { data: athletes }, { data: groupRows }, { data: memberRows }, { data: me }] = await Promise.all([
     supabase.from("events").select("*").order("starts_at"),
     staff
       ? supabase.from("athletes").select("id, full_name").eq("active", true).order("full_name")
       : Promise.resolve({ data: null }),
+    // grupos (sin la migración 0023 vuelven vacíos)
+    supabase.from("athlete_groups").select("id, name").order("name"),
+    supabase.from("athlete_group_members").select("group_id, athlete_id"),
+    staff ? Promise.resolve({ data: null }) : supabase.from("athletes").select("id").eq("profile_id", profile!.id).maybeSingle(),
   ]);
+  const groups = (groupRows ?? []) as { id: string; name: string }[];
+  const members = (memberRows ?? []) as { group_id: string; athlete_id: string }[];
+
+  // qué eventos se ven: los del equipo + los del deportista + los de sus grupos
+  const forAthlete = (athleteId: string) => {
+    const mine = new Set(members.filter((m) => m.athlete_id === athleteId).map((m) => m.group_id));
+    return (e: { athlete_id: string | null; group_id?: string | null }) =>
+      (e.athlete_id == null && !e.group_id) || e.athlete_id === athleteId || (!!e.group_id && mine.has(e.group_id));
+  };
+  const visible = !staff
+    ? me?.id
+      ? forAthlete(me.id as string)
+      : (e: { athlete_id: string | null; group_id?: string | null }) => e.athlete_id == null && !e.group_id
+    : !athleteFilter
+      ? () => true
+      : athleteFilter.startsWith("g:")
+        ? (e: { athlete_id: string | null; group_id?: string | null }) =>
+            (e.athlete_id == null && !e.group_id) || e.group_id === athleteFilter.slice(2)
+        : forAthlete(athleteFilter);
+
   const list: EventLite[] = (events ?? [])
-    // un deportista: sus eventos + los de todo el equipo
-    .filter((e) => !athleteFilter || e.athlete_id === athleteFilter || e.athlete_id == null)
+    .filter(visible)
     .map((e) => ({
     id: e.id,
     title: e.title,
@@ -110,6 +134,7 @@ export default async function CalendarioPage({
   }
   const filterHrefs: Record<string, string> = { "": href({ d: sp.d ?? null, atleta: "" }) };
   for (const a of athletes ?? []) filterHrefs[a.id] = href({ d: sp.d ?? null, atleta: a.id });
+  for (const g of groups) filterHrefs[`g:${g.id}`] = href({ d: sp.d ?? null, atleta: `g:${g.id}` });
   const navBtn =
     "rounded-lg border border-line px-2.5 py-1.5 text-ink-2 transition hover:bg-sunken focus-visible:outline-2 focus-visible:outline-brand-strong";
 
@@ -128,7 +153,7 @@ export default async function CalendarioPage({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {staff && (athletes?.length ?? 0) > 0 && (
-            <AthleteFilter athletes={athletes ?? []} value={athleteFilter} hrefFor={filterHrefs} />
+            <AthleteFilter athletes={athletes ?? []} groups={groups} value={athleteFilter} hrefFor={filterHrefs} />
           )}
           <div role="group" aria-label="Vista" className="flex rounded-lg border border-line bg-surface p-0.5 text-sm">
             {[
@@ -165,6 +190,7 @@ export default async function CalendarioPage({
         events={list}
         canCreate={staff}
         athletes={athletes ?? []}
+        groups={groups}
         defaultAthleteId={athleteFilter || undefined}
         tall={week}
       />
