@@ -5,7 +5,8 @@ import { rajdhani } from "../fonts";
 import PageHead from "../PageHead";
 import CalendarMonth from "./CalendarMonth";
 import AthleteFilter from "./AthleteFilter";
-import type { EventLite } from "./EventDialog";
+import type { EventLite, EventTemplate } from "./EventDialog";
+import { deleteTemplate } from "./actions";
 
 async function delEvent(formData: FormData) {
   "use server";
@@ -66,6 +67,15 @@ export default async function CalendarioPage({
     supabase.from("athlete_group_members").select("group_id, athlete_id"),
     staff ? Promise.resolve({ data: null }) : supabase.from("athletes").select("id").eq("profile_id", profile!.id).maybeSingle(),
   ]);
+  // plantillas (staff) y sesiones ya registradas (deportista)
+  const [{ data: templateRows }, { data: myLogs }] = await Promise.all([
+    staff ? supabase.from("event_templates").select("*").order("title") : Promise.resolve({ data: null }),
+    !staff && me?.id
+      ? supabase.from("session_logs").select("event_id").eq("athlete_id", me.id as string)
+      : Promise.resolve({ data: null }),
+  ]);
+  const templates = (templateRows ?? []) as EventTemplate[];
+  const doneIds = new Set(((myLogs ?? []) as { event_id: string | null }[]).map((l) => l.event_id));
   const groups = (groupRows ?? []) as { id: string; name: string }[];
   const members = (memberRows ?? []) as { group_id: string; athlete_id: string }[];
 
@@ -93,9 +103,11 @@ export default async function CalendarioPage({
     title: e.title,
     kind: e.kind,
     starts_at: e.starts_at,
+    ends_at: e.ends_at ?? null,
     plan_type: e.plan_type,
     all_day: e.all_day ?? false,
     color: e.color ?? null,
+    done: doneIds.has(e.id),
   }));
 
   const monthStart = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
@@ -191,9 +203,30 @@ export default async function CalendarioPage({
         canCreate={staff}
         athletes={athletes ?? []}
         groups={groups}
+        templates={templates}
         defaultAthleteId={athleteFilter || undefined}
         tall={week}
       />
+
+      {staff && templates.length > 0 && (
+        <details className="rounded-xl border border-line bg-surface p-5">
+          <summary className="cursor-pointer text-sm font-medium text-ink-3">Plantillas guardadas ({templates.length})</summary>
+          <ul className="mt-3 space-y-2 text-sm">
+            {templates.map((t) => (
+              <li key={t.id} className="flex items-center justify-between gap-3 border-t border-line pt-2 first:border-0 first:pt-0">
+                <span className="text-ink-2">
+                  {t.title}
+                  {t.planned_minutes ? <span className="text-ink-3"> · {t.planned_minutes} min</span> : null}
+                </span>
+                <form action={deleteTemplate}>
+                  <input type="hidden" name="id" value={t.id} />
+                  <button className="text-xs text-bad-text hover:underline">quitar</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
 
       {staff && (
         <details className="rounded-xl border border-line bg-surface p-5">

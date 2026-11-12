@@ -1,0 +1,15 @@
+// Tarjetas del Panel del coach. El orden de esta lista es el orden por defecto.
+export const PANEL_WIDGETS = [
+  { id: "alertas", label: "Alertas", hint: "Sobrecarga, dolor fuerte, lesiones" },
+  { id: "competencia", label: "Próxima competencia", hint: "Cuenta regresiva" },
+  { id: "hoy", label: "Hoy", hint: "Lo planificado para hoy" },
+  { id: "revisar", label: "Por revisar", hint: "Sesiones sin ver y comentarios nuevos" },
+  { id: "formularios", label: "Formularios de hoy", hint: "Quién respondió" },
+  { id: "bajas", label: "Lesiones y notas activas", hint: "Quién no está disponible" },
+  { id: "carga", label: "Carga del equipo", hint: "RPE × minutos, agudo:crónico, monotonía" },
+  { id: "proximos", label: "Próximos eventos", hint: "Los siguientes 14 días" },
+] as const;
+
+export type WidgetId = (typeof PANEL_WIDGETS)[number]["id"];
+export const DEFAULT_WIDGETS: WidgetId[] = PANEL_WIDGETS.map((w) => w.id);
+export const isWidget = (v: string): v is WidgetId => PANEL_WIDGETS.some((w) => w.id === v);

@@ -4,6 +4,7 @@ import { rajdhani } from "../fonts";
 import ProfileForm from "./ProfileForm";
 import PasswordForm from "./PasswordForm";
 import IntervalsForm from "./IntervalsForm";
+import CalendarFeed from "./CalendarFeed";
 import { Card, SectionTitle } from "../ui";
 
 const ROLE_LABEL: Record<string, string> = {
@@ -22,6 +23,10 @@ export default async function CuentaPage() {
     .select("intervals_athlete_id, intervals_api_key, last_synced_at")
     .eq("profile_id", user.id)
     .maybeSingle();
+
+  const { data: feed } = profile?.team_id
+    ? await supabase.from("calendar_feeds").select("token").eq("profile_id", user.id).eq("team_id", profile.team_id).maybeSingle()
+    : { data: null };
 
   return (
     <div className="max-w-md space-y-6">
@@ -43,6 +48,13 @@ export default async function CuentaPage() {
       <Card className="space-y-4">
         <SectionTitle>Contraseña</SectionTitle>
         <PasswordForm email={user.email!} />
+      </Card>
+
+      <Card className="space-y-4">
+        <SectionTitle hint="Mira tus entrenamientos y competencias de Kurku en Google Calendar, Apple Calendar u Outlook.">
+          Sincronizar con mi calendario
+        </SectionTitle>
+        <CalendarFeed initialToken={(feed?.token as string | undefined) ?? null} />
       </Card>
 
       {profile?.role === "athlete" && (

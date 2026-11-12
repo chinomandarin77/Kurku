@@ -23,6 +23,7 @@ const ATHLETE_PRIMARY: NavItem[] = [
   { key: "mensajes", href: "/mensajes", label: "Mensajes" },
 ];
 const ATHLETE_MORE: NavItem[] = [
+  { key: "sesiones", href: "/sesiones", label: "Mis sesiones" },
   { key: "formularios", href: "/formularios", label: "Formularios" },
   { key: "salud", href: "/salud", label: "Salud" },
   { key: "noticias", href: "/noticias", label: "Noticias" },

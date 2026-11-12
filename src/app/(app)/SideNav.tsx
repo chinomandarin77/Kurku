@@ -7,7 +7,7 @@ import { rajdhani } from "./fonts";
 import type { NavGroup, NavItem } from "./modules";
 import { isCompactPath } from "./SidebarFrame";
 
-export default function SideNav({ groups }: { groups: NavGroup[] }) {
+export default function SideNav({ groups, badges = {} }: { groups: NavGroup[]; badges?: Record<string, number> }) {
   const pathname = usePathname();
   const compact = isCompactPath(pathname);
   // en modo compacto el texto queda para lectores de pantalla y tooltip
@@ -21,12 +21,22 @@ export default function SideNav({ groups }: { groups: NavGroup[] }) {
         href={n.href}
         aria-current={active ? "page" : undefined}
         title={compact ? n.label : undefined}
-        className={`flex items-center gap-3.5 py-2.5 ${compact ? "justify-center px-0 2xl:justify-start 2xl:px-5" : "px-5"} transition focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white ${
+        className={`relative flex items-center gap-3.5 py-2.5 ${compact ? "justify-center px-0 2xl:justify-start 2xl:px-5" : "px-5"} transition focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white ${
           active ? "bg-brand-strong text-white" : "text-nav-ink hover:bg-nav-2"
         }`}
       >
         <NavIcon name={n.key} className="h-5 w-5 shrink-0" />
         <span className={label}>{n.label}</span>
+        {badges[n.key] > 0 && (
+          <span
+            aria-label={`${badges[n.key]} sin leer`}
+            className={`flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-[11px] font-bold text-white ${
+              compact ? "absolute ml-6 -mt-5 2xl:static 2xl:ml-auto 2xl:mt-0" : "ml-auto"
+            }`}
+          >
+            {badges[n.key]}
+          </span>
+        )}
       </Link>
     );
   };

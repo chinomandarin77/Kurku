@@ -30,6 +30,19 @@ export default async function MensajesPage({
   const { supabase, user, profile } = await requireUser();
   const sp = await searchParams;
 
+  // comentarios de sesiones sin leer (hilos por evento y deportista)
+  const { data: unreadComments } = await supabase
+    .from("event_comments")
+    .select("id, event_id, athlete_id, body, created_at, events(title), athletes(full_name)")
+    .neq("author_id", user.id)
+    .is("read_at", null)
+    .order("created_at", { ascending: false })
+    .limit(30);
+  type Unread = { id: string; event_id: string; athlete_id: string; body: string; events: { title: string } | null; athletes: { full_name: string } | null };
+  const sessionThreads = [
+    ...new Map(((unreadComments ?? []) as unknown as Unread[]).map((c) => [`${c.event_id}:${c.athlete_id}`, c])).values(),
+  ];
+
   const [{ data: members }, { data: messages }] = await Promise.all([
     supabase
       .from("profiles")
@@ -76,6 +89,26 @@ export default async function MensajesPage({
     <div className="space-y-6">
       <PageHead eyebrow="Privado" title="Mensajes" subtitle="Conversaciones 1 a 1 con cualquiera de tu equipo." />
 
+      {sessionThreads.length > 0 && (
+        <div className="rounded-xl border border-brand/40 bg-brand-soft p-4">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-brand-text">Comentarios nuevos en sesiones</p>
+          <ul className="space-y-1.5 text-sm">
+            {sessionThreads.map((c) => (
+              <li key={c.id}>
+                <Link href={`/calendario/${c.event_id}?atleta=${c.athlete_id}&volver=/mensajes`} className="hover:underline">
+                  <span className="font-medium text-ink">{c.athletes?.full_name ?? "Deportista"}</span>
+                  <span className="text-ink-2"> en “{c.events?.title ?? "sesión"}”: </span>
+                  <span className="text-ink-3">{c.body.slice(0, 80)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <p className="text-xs text-ink-3">
+        Para hablar de un entrenamiento puntual, abre la sesión en el calendario y comenta ahí: queda todo junto con su registro.
+      </p>
+
       <div className="grid grid-cols-1 overflow-hidden rounded-xl border border-line bg-surface sm:grid-cols-[220px_1fr]">
         <div className="divide-y divide-line border-b border-line sm:border-b-0 sm:border-r">
           {contacts.map((c) => {
@@ -111,7 +144,7 @@ export default async function MensajesPage({
         <div className="flex min-h-[420px] flex-col">
           {!active ? (
             <div className="flex flex-1 items-center justify-center p-6 text-sm text-ink-3">
-              Elegí a alguien para empezar a escribirle.
+              Elige a alguien para empezar a escribirle.
             </div>
           ) : (
             <>

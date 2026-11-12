@@ -2,6 +2,7 @@
 export const ATHLETE_SECTIONS = [
   { seg: null, label: "Resumen", icon: "dashboard" },
   { seg: "calendario", label: "Calendario", icon: "calendario" },
+  { seg: "carga", label: "Carga y sesiones", icon: "entrenamientos" },
   { seg: "rutina", label: "Rutina", icon: "rutina" },
   { seg: "salud", label: "Salud y formularios", icon: "salud" },
   { seg: "datos", label: "Datos personales", icon: "perfil" },

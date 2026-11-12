@@ -15,6 +15,7 @@ const PATHS: Record<string, React.ReactNode> = {
     </>
   ),
   entrenamientos: <path d="M22 12h-4l-3 9-6-18-3 9H2" />,
+  sesiones: <path d="M22 12h-4l-3 9-6-18-3 9H2" />,
   rutina: (
     <>
       <path d="M6.5 6.5 3 10l3.5 3.5M17.5 6.5 21 10l-3.5 3.5" />

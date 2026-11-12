@@ -75,10 +75,14 @@ export default async function AppLayout({
     .eq("id", profile.team_id)
     .single<Team>();
 
-  const [myTeams, kurkuAdmin] = await Promise.all([
+  const [myTeams, kurkuAdmin, dmUnread, commentUnread] = await Promise.all([
     fetchMyTeams(supabase, { team_id: profile.team_id, role: realProfile?.role ?? profile.role }),
     isPlatformAdmin(supabase),
+    // sin leer: mensajes directos + comentarios de sesiones (0 si falta la tabla)
+    supabase.from("direct_messages").select("id", { count: "exact", head: true }).eq("recipient_id", profile.id).is("read_at", null),
+    supabase.from("event_comments").select("id", { count: "exact", head: true }).eq("team_id", profile.team_id).neq("author_id", profile.id).is("read_at", null),
   ]);
+  const badges = { mensajes: (dmUnread.count ?? 0) + (commentUnread.count ?? 0) };
 
   const hidden = new Set(team?.hidden_modules ?? []);
   const { primary, more, groups } = navFor(profile.role, hidden);
@@ -106,7 +110,7 @@ export default async function AppLayout({
             <TeamSwitcher teams={myTeams} dark />
           </div>
         </div>
-        <SideNav groups={groups} />
+        <SideNav groups={groups} badges={badges} />
         {kurkuAdmin && (
           <Link
             href="/admin"
@@ -142,7 +146,7 @@ export default async function AppLayout({
 
         <main className="flex-1 px-6 pb-24 pt-6 sm:px-10 lg:pb-10">{children}</main>
 
-        <BottomNav primary={primary} more={more} />
+        <BottomNav primary={primary} more={more} badges={badges} />
       </div>
     </div>
   );

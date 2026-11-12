@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import EventDialog, { type EventLite } from "./EventDialog";
+import EventDialog, { type EventLite, type EventTemplate } from "./EventDialog";
 import { PLAN_LABEL } from "./planTypes";
-import { chipClass } from "./eventColors";
+import { chipClass, dotClass } from "./eventColors";
+import { isRangeKind } from "@/lib/events";
 
 type Day = { key: string; num: number; inMonth: boolean; isToday: boolean };
 
@@ -21,6 +22,7 @@ export default function CalendarMonth({
   canCreate,
   athletes,
   groups,
+  templates,
   defaultAthleteId,
   routineByWeekday,
   tall = false,
@@ -30,6 +32,7 @@ export default function CalendarMonth({
   canCreate: boolean;
   athletes: { id: string; full_name: string }[];
   groups?: { id: string; name: string }[];
+  templates?: EventTemplate[];
   /** "Para" preseleccionado: id de deportista o "g:<id>" de grupo */
   defaultAthleteId?: string;
   /** muestra el día de rutina en cada casilla, con link para editarlo */
@@ -70,15 +73,29 @@ export default function CalendarMonth({
     };
   }, [dragging, sel, anchor]);
 
-  const byDay = useMemo(() => {
+  // eventos de un día (chips) y eventos con rango: notas, lesiones, ciclos (franjas)
+  const { byDay, bandsByDay } = useMemo(() => {
     const m = new Map<string, EventLite[]>();
+    const bands = new Map<string, { e: EventLite; first: boolean }[]>();
+    const first = days[0]?.key ?? "";
     for (const e of events) {
       const k = e.starts_at.slice(0, 10);
+      if (isRangeKind(e.kind)) {
+        const end = (e.ends_at ?? e.starts_at).slice(0, 10);
+        for (const d of days) {
+          if (d.key < k || d.key > end) continue;
+          if (!bands.has(d.key)) bands.set(d.key, []);
+          // el título se escribe el primer día, y otra vez cada lunes
+          const monday = new Date(`${d.key}T12:00:00`).getDay() === 1;
+          bands.get(d.key)!.push({ e, first: d.key === k || d.key === first || monday });
+        }
+        continue;
+      }
       if (!m.has(k)) m.set(k, []);
       m.get(k)!.push(e);
     }
-    return m;
-  }, [events]);
+    return { byDay: m, bandsByDay: bands };
+  }, [events, days]);
 
   function onPointerDown(e: React.PointerEvent, key: string) {
     if (!canCreate || e.button !== 0 || e.pointerType === "touch") return;
@@ -140,6 +157,17 @@ export default function CalendarMonth({
                 >
                   {d.num}
                 </span>
+                {(bandsByDay.get(d.key) ?? []).map(({ e, first }) => (
+                  <Link
+                    key={e.id}
+                    href={e.href ?? `/calendario/${e.id}`}
+                    onPointerDown={(ev) => ev.stopPropagation()}
+                    title={e.title}
+                    className={`pointer-events-auto relative -mx-1.5 mt-1 block truncate px-1.5 text-[10px] font-medium leading-4 text-white ${dotClass(e.color, e.kind)}`}
+                  >
+                    {first ? e.title : "\u00a0"}
+                  </Link>
+                ))}
                 <div className="pointer-events-none relative mt-1 flex flex-1 flex-col gap-1">
                   {dayEvents.slice(0, maxChips).map((e) => (
                     <Chip key={e.id} e={e} count={tall ? 1 : Math.min(dayEvents.length + (routine ? 1 : 0), maxChips)} grow={!tall} />
@@ -169,6 +197,7 @@ export default function CalendarMonth({
           range={range}
           athletes={athletes}
           groups={groups}
+          templates={templates}
           defaultAthleteId={defaultAthleteId}
           onClose={() => setRange(null)}
           onSaved={() => setRange(null)}
@@ -183,6 +212,7 @@ function Chip({ e, count, grow = true }: { e: EventLite; count: number; grow?: b
   const text = count === 1 ? "line-clamp-4 text-sm" : count === 2 ? "line-clamp-2 text-xs" : "truncate text-[11px]";
   const body = (
     <>
+      {e.done && <span title="Sesión registrada" className="mr-1 font-bold text-ok-text">✓</span>}
       {!e.all_day && `${e.starts_at.slice(11, 16)} `}
       {e.title}
       {e.plan_type && <span className="ml-1 opacity-70">· {PLAN_LABEL[e.plan_type]}</span>}
@@ -190,9 +220,9 @@ function Chip({ e, count, grow = true }: { e: EventLite; count: number; grow?: b
   );
   return (
     <Link
-      href={`/calendario/${e.id}`}
+      href={e.href ?? `/calendario/${e.id}`}
       onPointerDown={(ev) => ev.stopPropagation()}
-      className={`pointer-events-auto relative flex min-h-6 ${grow ? "flex-1" : ""} items-center rounded-md px-2 py-1 leading-tight transition hover:brightness-95 ${chipClass(e.color, e.kind)}`}
+      className={`pointer-events-auto relative flex min-h-6 ${grow ? "flex-1" : ""} items-center rounded-md px-2 py-1 leading-tight transition hover:brightness-95 ${chipClass(e.color, e.kind)} ${e.done ? "ring-1 ring-inset ring-ok/60" : ""}`}
     >
       <span className={`min-w-0 ${text}`}>{body}</span>
     </Link>
