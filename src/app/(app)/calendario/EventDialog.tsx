@@ -77,7 +77,7 @@ export default function EventDialog({
     if (!t || !f) return;
     const set = (name: string, v: string) => {
       const el = f.elements.namedItem(name);
-      if (el && "value" in el) (el as HTMLInputElement).value = v;
+      if (el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement) el.value = v;
     };
     setKind((t.kind in EVENT_KINDS ? t.kind : "training") as EventKind);
     set("title", t.title);
