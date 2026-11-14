@@ -130,6 +130,9 @@ export async function updateEvent(_prev: string | null, fd: FormData): Promise<s
   if (isRangeKind(String(fields.kind))) {
     row.ends_at = utc(DATE_RE.test(dateTo) && dateTo >= date ? dateTo : date, "");
     row.all_day = true;
+  } else {
+    // si antes era nota/lesión/ciclo, no debe quedar con el rango viejo
+    row.ends_at = null;
   }
   const result = str(fd, "result", 200);
   if (fields.kind === "regatta" && (result || fd.get("had_result") === "1")) row.result = result || null;
