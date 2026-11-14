@@ -21,14 +21,36 @@ alter table events add constraint events_priority_check check (priority is null 
 -- las lesiones viejas pasan a ser eventos del calendario (una sola vez)
 insert into events (team_id, kind, title, starts_at, ends_at, athlete_id, description, all_day)
 select i.team_id, 'injury', 'Lesión: ' || i.body_part,
-       i.reported_date::timestamptz,
-       coalesce(i.expected_return, i.reported_date)::timestamptz,
+       -- medianoche UTC (la app guarda las fechas como UTC literal), sin
+       -- depender de la zona horaria de la sesión que corre la migración
+       i.reported_date::timestamp at time zone 'UTC',
+       coalesce(i.expected_return, i.reported_date)::timestamp at time zone 'UTC',
        i.athlete_id,
        nullif(concat_ws(E'\n', i.description, i.notes), ''),
        true
 from injuries i
 where i.status <> 'de_alta'
   and not exists (select 1 from events e where e.kind = 'injury');
+
+-- Lectura de eventos: hasta ahora cualquier miembro del equipo podía leer
+-- TODOS los eventos (la app solo los filtraba en pantalla). Con las lesiones
+-- y los planes individuales en esta tabla, eso dejaba a un deportista leer la
+-- lesión o el plan de un compañero. Ahora el staff ve todo el equipo y el
+-- deportista solo lo que le toca: eventos de todo el equipo, los suyos y los
+-- de sus grupos (lo mismo que ya mostraba la app).
+drop policy if exists ev_read on events;
+create policy ev_read on events for select using (
+  team_id = my_team_id()
+  and (
+    is_staff()
+    or (athlete_id is null and group_id is null)
+    or athlete_id in (select my_athlete_ids())
+    or group_id in (
+      select gm.group_id from athlete_group_members gm
+      where gm.athlete_id in (select my_athlete_ids())
+    )
+  )
+);
 
 -- ─── 2. Sesiones realizadas (debrief del deportista) ───────────────────────
 -- Carga de la sesión (Foster) = rpe × duration_min. event_id null = sesión
@@ -77,6 +99,9 @@ create table if not exists event_comments (
   athlete_id uuid not null references athletes(id) on delete cascade,
   author_id  uuid not null references profiles(id) on delete cascade default auth.uid(),
   body       text not null check (length(body) between 1 and 4000),
+  -- de qué lado viene: true = lo escribió el staff, false = el deportista.
+  -- Lo pone el trigger de abajo (no se puede falsear desde la app).
+  from_staff boolean not null default false,
   read_at    timestamptz,
   created_at timestamptz not null default now()
 );
@@ -97,18 +122,37 @@ create policy ec_insert on event_comments for insert
     and athlete_id in (select id from athletes where team_id = my_team_id())
   );
 
--- marca como leídos los comentarios del otro lado en un hilo
+-- de qué lado viene cada comentario (staff o deportista)
+create or replace function set_comment_side() returns trigger
+  language plpgsql set search_path = public as $$
+begin
+  new.from_staff := is_staff() and new.athlete_id not in (select my_athlete_ids());
+  return new;
+end $$;
+drop trigger if exists trg_comment_side on event_comments;
+create trigger trg_comment_side
+  before insert on event_comments
+  for each row execute function set_comment_side();
+
+-- marca como leídos los comentarios del OTRO lado en un hilo: el deportista
+-- lee lo que escribió el staff, y el staff lee lo que escribió el deportista.
+-- (Si un coach abre el hilo, el comentario de otro coach sigue "sin leer"
+-- para el deportista, que es a quien iba dirigido.)
 create or replace function mark_event_thread_read(p_event_id uuid, p_athlete_id uuid) returns void
   language plpgsql security definer set search_path = public as $$
+declare
+  v_mine boolean := p_athlete_id in (select my_athlete_ids());
 begin
+  if not v_mine and not is_staff() then
+    return;
+  end if;
   update event_comments
      set read_at = now()
    where event_id = p_event_id
      and athlete_id = p_athlete_id
      and team_id = my_team_id()
-     and author_id <> auth.uid()
      and read_at is null
-     and (is_staff() or athlete_id in (select my_athlete_ids()));
+     and from_staff = v_mine;
 end $$;
 
 -- ─── 4. Plantillas de eventos ──────────────────────────────────────────────
