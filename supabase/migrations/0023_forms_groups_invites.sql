@@ -146,6 +146,23 @@ drop policy if exists ai_staff_read on athlete_invites;
 create policy ai_staff_read on athlete_invites for select
   using (is_staff() and athlete_id in (select id from athletes where team_id = my_team_id()));
 
+-- si la ficha queda sin cuenta (el admin sacó a la persona del equipo, o se
+-- borró su usuario), su link personal deja de servir: si no, quien ya lo tenía
+-- podría volver a entrar con él y recuperar la ficha con todo su historial.
+-- El coach genera uno nuevo cuando quiera volver a invitar.
+create or replace function drop_invite_on_unlink() returns trigger
+  language plpgsql security definer set search_path = public as $$
+begin
+  if old.profile_id is not null and new.profile_id is null then
+    delete from athlete_invites where athlete_id = new.id;
+  end if;
+  return new;
+end $$;
+drop trigger if exists trg_drop_invite_on_unlink on athletes;
+create trigger trg_drop_invite_on_unlink
+  after update of profile_id on athletes
+  for each row execute function drop_invite_on_unlink();
+
 -- link del deportista (lo crea si no existe) · solo staff del equipo
 create or replace function athlete_invite_token(p_athlete_id uuid, p_renew boolean default false)
   returns uuid
