@@ -59,7 +59,7 @@ export default async function StaffPanel({
     supabase.from("form_assignments").select("form_id, athlete_id"),
     supabase.from("form_responses").select("form_id, athlete_id").eq("team_id", teamId).eq("response_date", today),
     supabase.from("health_checkins").select("athlete_id, muscle_pain").eq("team_id", teamId).eq("checkin_date", today),
-    supabase.from("event_comments").select("id, event_id, athlete_id").eq("team_id", teamId).is("read_at", null).neq("author_id", user.id).limit(50),
+    supabase.from("event_comments").select("id, event_id, athlete_id").eq("team_id", teamId).eq("from_staff", false).is("read_at", null).neq("author_id", user.id).limit(50),
   ]);
 
   const athletes = (athletesRes.data ?? []) as { id: string; full_name: string }[];

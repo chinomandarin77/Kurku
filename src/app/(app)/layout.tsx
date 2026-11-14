@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { requireUser, isAdmin } from "@/lib/auth";
+import { requireUser, isAdmin, isStaff } from "@/lib/auth";
 import { rajdhani } from "./fonts";
 import AccountMenu from "./AccountMenu";
 import HeaderSettings from "./HeaderSettings";
@@ -80,7 +80,14 @@ export default async function AppLayout({
     isPlatformAdmin(supabase),
     // sin leer: mensajes directos + comentarios de sesiones (0 si falta la tabla)
     supabase.from("direct_messages").select("id", { count: "exact", head: true }).eq("recipient_id", profile.id).is("read_at", null),
-    supabase.from("event_comments").select("id", { count: "exact", head: true }).eq("team_id", profile.team_id).neq("author_id", profile.id).is("read_at", null),
+    // comentarios del otro lado: el staff cuenta los de los deportistas y al revés
+    supabase
+      .from("event_comments")
+      .select("id", { count: "exact", head: true })
+      .eq("team_id", profile.team_id)
+      .eq("from_staff", !isStaff(realProfile ?? profile))
+      .neq("author_id", profile.id)
+      .is("read_at", null),
   ]);
   const badges = { mensajes: (dmUnread.count ?? 0) + (commentUnread.count ?? 0) };
 

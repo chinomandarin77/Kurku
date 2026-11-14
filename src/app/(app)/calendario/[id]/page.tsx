@@ -14,7 +14,7 @@ import { EditEventForm, ReplicateForm, type EventFull } from "../EventTools";
 
 type EventDetail = EventFull & { plan_items: { label: string }[] | null; team_id: string };
 type Log = LogRow & { athlete_id: string };
-type Comment = CommentRow & { athlete_id: string; read_at: string | null };
+type Comment = CommentRow & { athlete_id: string; read_at: string | null; from_staff: boolean | null };
 
 export default async function EventDetailPage({
   params,
@@ -42,7 +42,7 @@ export default async function EventDetailPage({
     supabase.from("athlete_groups").select("id, name").order("name"),
     supabase.from("athlete_group_members").select("group_id, athlete_id"),
     supabase.from("session_logs").select("id, athlete_id, duration_min, rpe, feeling, notes, coach_seen_at").eq("event_id", id),
-    supabase.from("event_comments").select("id, athlete_id, author_id, body, created_at, read_at").eq("event_id", id).order("created_at"),
+    supabase.from("event_comments").select("id, athlete_id, author_id, body, created_at, read_at, from_staff").eq("event_id", id).order("created_at"),
   ]);
   const athletes = (athleteRows ?? []) as { id: string; full_name: string; profile_id: string | null; active: boolean }[];
   const groups = (groupRows ?? []) as { id: string; name: string }[];
@@ -64,7 +64,9 @@ export default async function EventDetailPage({
   // hilo abierto: el del deportista (si lo es) o el elegido por el coach
   const threadAthlete = staff ? (targeted.find((a) => a.id === sp.atleta) ?? (targeted.length === 1 ? targeted[0] : null)) : mineApplies ? me! : null;
   const thread = threadAthlete ? comments.filter((c) => c.athlete_id === threadAthlete.id) : [];
-  if (threadAthlete && thread.some((c) => c.author_id !== user.id && !c.read_at)) {
+  // sin leer = lo que escribió el otro lado (el staff lee al deportista y al revés)
+  const unreadForMe = (c: Comment) => !c.read_at && c.author_id !== user.id && !!c.from_staff !== staff;
+  if (threadAthlete && thread.some(unreadForMe)) {
     await supabase.rpc("mark_event_thread_read", { p_event_id: id, p_athlete_id: threadAthlete.id });
   }
 
@@ -170,7 +172,7 @@ export default async function EventDetailPage({
               <ul className="divide-y divide-line">
                 {targeted.map((a) => {
                   const log = logs.find((l) => l.athlete_id === a.id);
-                  const unread = comments.filter((c) => c.athlete_id === a.id && c.author_id !== user.id && !c.read_at).length;
+                  const unread = comments.filter((c) => c.athlete_id === a.id && unreadForMe(c)).length;
                   const total = comments.filter((c) => c.athlete_id === a.id).length;
                   const open = threadAthlete?.id === a.id;
                   return (

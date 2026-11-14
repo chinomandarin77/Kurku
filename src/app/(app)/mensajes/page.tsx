@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireUser } from "@/lib/auth";
+import { requireUser, isStaff } from "@/lib/auth";
 import { rajdhani } from "../fonts";
 import PageHead from "../PageHead";
 import Composer from "./Composer";
@@ -27,13 +27,15 @@ export default async function MensajesPage({
 }: {
   searchParams: Promise<{ with?: string }>;
 }) {
-  const { supabase, user, profile } = await requireUser();
+  const { supabase, user, profile, realProfile } = await requireUser();
   const sp = await searchParams;
 
   // comentarios de sesiones sin leer (hilos por evento y deportista)
   const { data: unreadComments } = await supabase
     .from("event_comments")
     .select("id, event_id, athlete_id, body, created_at, events(title), athletes(full_name)")
+    // del otro lado: el staff ve los de los deportistas y al revés
+    .eq("from_staff", !isStaff(realProfile ?? profile))
     .neq("author_id", user.id)
     .is("read_at", null)
     .order("created_at", { ascending: false })
