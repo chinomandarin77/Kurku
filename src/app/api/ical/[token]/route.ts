@@ -8,7 +8,8 @@ type Row = {
   all_day: boolean | null; location: string | null; description: string | null; team_name: string;
 };
 
-const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\;");
+const esc = (s: string) =>
+  s.replace(/\\/g, "\\\\").replace(/\r\n?|\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;");
 const day = (iso: string) => iso.slice(0, 10).replace(/-/g, "");
 const stamp = (iso: string) => `${day(iso)}T${iso.slice(11, 19).replace(/:/g, "")}`;
 const nextDay = (iso: string) => {
@@ -16,8 +17,28 @@ const nextDay = (iso: string) => {
   d.setUTCDate(d.getUTCDate() + 1);
   return d.toISOString();
 };
-/** Líneas de más de 75 bytes se cortan (RFC 5545). */
-const fold = (line: string) => line.replace(/(.{1,72})(?=.)/g, "$1\r\n ").replace(/\r\n $/, "");
+/** Líneas de más de 75 bytes se cortan y siguen en la línea de abajo con un espacio (RFC 5545). */
+const utf8Len = (ch: string) => {
+  const c = ch.codePointAt(0)!;
+  return c < 0x80 ? 1 : c < 0x800 ? 2 : c < 0x10000 ? 3 : 4;
+};
+function fold(line: string) {
+  const out: string[] = [];
+  let cur = "";
+  let bytes = 0;
+  for (const ch of line) {
+    const n = utf8Len(ch);
+    if (bytes + n > 75) {
+      out.push(cur);
+      cur = " "; // la continuación empieza con un espacio (que cuenta en el límite)
+      bytes = 1;
+    }
+    cur += ch;
+    bytes += n;
+  }
+  out.push(cur);
+  return out.join("\r\n");
+}
 
 export async function GET(_req: Request, { params }: { params: Promise<{ token: string }> }) {
   const raw = (await params).token.replace(/\.ics$/i, "");
