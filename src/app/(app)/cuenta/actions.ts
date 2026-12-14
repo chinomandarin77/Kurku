@@ -20,3 +20,24 @@ export async function updateAccount(_prevState: string | null, formData: FormDat
   revalidatePath("/", "layout");
   return null;
 }
+
+/** Token personal del feed iCal (lo crea si no existe; `renew` invalida el anterior). */
+export async function calendarFeedToken(renew = false): Promise<{ token?: string; error?: string }> {
+  const { supabase, user, profile } = await requireUser();
+  if (!profile?.team_id) return { error: "No perteneces a un equipo." };
+  const missing = (m: string) => (/calendar_feeds/.test(m) ? "Falta correr la migración 0025_sessions_load_panel.sql en Supabase." : m);
+  if (renew) {
+    const { error } = await supabase.from("calendar_feeds").delete().eq("profile_id", user.id).eq("team_id", profile.team_id);
+    if (error) return { error: missing(error.message) };
+  }
+  const existing = await supabase.from("calendar_feeds").select("token").eq("profile_id", user.id).eq("team_id", profile.team_id).maybeSingle();
+  if (existing.error) return { error: missing(existing.error.message) };
+  if (existing.data?.token) return { token: existing.data.token as string };
+  const { data, error } = await supabase
+    .from("calendar_feeds")
+    .insert({ profile_id: user.id, team_id: profile.team_id })
+    .select("token")
+    .single();
+  if (error) return { error: missing(error.message) };
+  return { token: data.token as string };
+}

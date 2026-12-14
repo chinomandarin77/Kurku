@@ -33,6 +33,7 @@ export async function saveRoutine(
   if (error) throw new Error(error.message);
   revalidatePath(`/rutina/${athleteId}`);
   revalidatePath("/rutina");
+  revalidatePath("/equipos", "layout");
 }
 
 async function myAthleteId(supabase: Awaited<ReturnType<typeof requireUser>>["supabase"], userId: string) {

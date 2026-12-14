@@ -6,6 +6,7 @@ import { Field, Input, Select, Textarea, Button } from "../ui";
 import { PLAN_TYPES } from "./planTypes";
 import { EVENT_COLORS } from "./eventColors";
 import { addEvents } from "./actions";
+import { EVENT_KINDS, PRIORITIES, isRangeKind, type EventKind } from "@/lib/events";
 
 export type EventLite = {
   id: string;
@@ -15,6 +16,23 @@ export type EventLite = {
   plan_type: string | null;
   all_day?: boolean;
   color?: string | null;
+  /** notas, lesiones y ciclos: último día del rango */
+  ends_at?: string | null;
+  /** el deportista ya registró esta sesión */
+  done?: boolean;
+  /** link del chip (por defecto /calendario/<id>) */
+  href?: string;
+};
+
+export type EventTemplate = {
+  id: string;
+  title: string;
+  kind: string;
+  plan_type: string | null;
+  description: string | null;
+  location: string | null;
+  planned_minutes: number | null;
+  color: string | null;
 };
 
 const dayCount = (from: string, to: string) =>
@@ -26,11 +44,20 @@ const longDate = (d: string) =>
 export default function EventDialog({
   range,
   athletes,
+  groups = [],
+  templates = [],
+  defaultAthleteId,
   onClose,
   onSaved,
 }: {
   range: { from: string; to: string } | null;
   athletes: { id: string; full_name: string }[];
+  /** grupos del equipo: el evento puede ser para un grupo ("g:<id>") */
+  groups?: { id: string; name: string }[];
+  /** plantillas guardadas del equipo */
+  templates?: EventTemplate[];
+  /** atleta elegido de entrada en "Para" (vista de un deportista) */
+  defaultAthleteId?: string;
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -39,6 +66,31 @@ export default function EventDialog({
   const [to, setTo] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [kind, setKind] = useState<EventKind>("training");
+  const formRef = useRef<HTMLFormElement>(null);
+  const range1 = isRangeKind(kind);
+
+  // rellena el formulario con una plantilla
+  function applyTemplate(id: string) {
+    const t = templates.find((x) => x.id === id);
+    const f = formRef.current;
+    if (!t || !f) return;
+    const set = (name: string, v: string) => {
+      const el = f.elements.namedItem(name);
+      if (el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement) el.value = v;
+    };
+    setKind((t.kind in EVENT_KINDS ? t.kind : "training") as EventKind);
+    set("title", t.title);
+    set("location", t.location ?? "");
+    set("description", t.description ?? "");
+    // estos campos dependen del tipo: se llenan después de que React los pinte
+    setTimeout(() => {
+      set("plan_type", t.plan_type ?? "");
+      set("planned_minutes", t.planned_minutes ? String(t.planned_minutes) : "");
+      const radio = f.querySelector<HTMLInputElement>(`input[name="color"][value="${t.color ?? ""}"]`);
+      if (radio) radio.checked = true;
+    }, 0);
+  }
 
   useEffect(() => {
     const dlg = ref.current;
@@ -63,6 +115,7 @@ export default function EventDialog({
       const res = await addEvents(data);
       if (res.error) return setError(res.error);
       form.reset();
+      setKind("training");
       onSaved();
     });
   }
@@ -75,7 +128,7 @@ export default function EventDialog({
       className="cal-dialog m-auto w-[calc(100%-2rem)] max-w-lg rounded-[14px] border border-line bg-surface p-0 text-ink shadow-xl"
     >
       {range && (
-        <form onSubmit={submit} className="max-h-[90vh] space-y-3 overflow-y-auto p-5 text-sm">
+        <form ref={formRef} onSubmit={submit} className="max-h-[90vh] space-y-3 overflow-y-auto p-5 text-sm">
           <div className="flex items-start justify-between gap-3">
             <div>
               <h2 className={`${rajdhani.className} text-xl font-bold`}>Nuevo evento</h2>
@@ -93,6 +146,18 @@ export default function EventDialog({
             </button>
           </div>
 
+          {templates.length > 0 && (
+            <Select aria-label="Usar una plantilla" defaultValue="" onChange={(e) => applyTemplate(e.target.value)}>
+              <option value="">Usar una plantilla…</option>
+              {templates.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.title}
+                  {t.planned_minutes ? ` · ${t.planned_minutes} min` : ""}
+                </option>
+              ))}
+            </Select>
+          )}
+
           <Input name="title" placeholder="Añade un título" required autoFocus />
 
           <div className="grid grid-cols-3 gap-3">
@@ -108,36 +173,70 @@ export default function EventDialog({
           </div>
           {n > 1 && (
             <p className="rounded-lg bg-info-soft px-3 py-2 text-info-text">
-              Se creará el mismo evento en {n} días seguidos.
+              {range1
+                ? `Un solo evento que dura ${n} días.`
+                : `Se creará el mismo evento en ${n} días seguidos.`}
             </p>
           )}
 
           <div className="grid grid-cols-2 gap-3">
             <Field label="Tipo">
-              <Select name="kind">
-                <option value="training">Entrenamiento</option>
-                <option value="regatta">Regata</option>
-                <option value="other">Otro</option>
-              </Select>
-            </Field>
-            <Field label="Tipo de plan">
-              <Select name="plan_type">
-                <option value="">Ninguno</option>
-                {PLAN_TYPES.map((p) => (
-                  <option key={p.value} value={p.value}>
-                    {p.emoji} {p.label}
+              <Select name="kind" value={kind} onChange={(e) => setKind(e.target.value as EventKind)}>
+                {Object.entries(EVENT_KINDS).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v.emoji} {v.label}
                   </option>
                 ))}
               </Select>
             </Field>
+            {kind === "training" && (
+              <Field label="Actividad">
+                <Select name="plan_type">
+                  <option value="">Ninguna</option>
+                  {PLAN_TYPES.map((p) => (
+                    <option key={p.value} value={p.value}>
+                      {p.emoji} {p.label}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            )}
+            {kind === "regatta" && (
+              <Field label="Importancia">
+                <Select name="priority" defaultValue="">
+                  <option value="">Sin definir</option>
+                  {Object.entries(PRIORITIES).map(([k, v]) => (
+                    <option key={k} value={k}>
+                      {k} · {v}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            )}
+            {(kind === "training" || kind === "regatta") && (
+              <Field label="Duración planificada (min)">
+                <Input name="planned_minutes" type="number" min={1} max={1440} inputMode="numeric" placeholder="Ej: 90" />
+              </Field>
+            )}
             <Field label="Para">
-              <Select name="athlete_id">
+              <Select name="athlete_id" defaultValue={defaultAthleteId ?? ""}>
                 <option value="">Todo el equipo</option>
-                {athletes.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.full_name}
-                  </option>
-                ))}
+                {groups.length > 0 && (
+                  <optgroup label="Grupos">
+                    {groups.map((g) => (
+                      <option key={g.id} value={`g:${g.id}`}>
+                        {g.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                <optgroup label="Deportistas">
+                  {athletes.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.full_name}
+                    </option>
+                  ))}
+                </optgroup>
               </Select>
             </Field>
             <Field label="Lugar">
@@ -175,6 +274,11 @@ export default function EventDialog({
             <Textarea name="description" rows={3} placeholder="Detalles, ejercicios, lo que el equipo necesite saber" className="resize-y" />
           </Field>
 
+          <label className="flex items-center gap-2 text-ink-2">
+            <input type="checkbox" name="save_template" />
+            Guardar también como plantilla para reutilizarla
+          </label>
+
           {error && <p role="alert" className="text-bad-text">{error}</p>}
 
           <div className="flex justify-end gap-2 pt-1">
@@ -182,7 +286,7 @@ export default function EventDialog({
               Cancelar
             </Button>
             <Button type="submit" variant="primary" disabled={pending}>
-              {pending ? "Guardando…" : n > 1 ? `Guardar en ${n} días` : "Guardar"}
+              {pending ? "Guardando…" : n > 1 && !range1 ? `Guardar en ${n} días` : "Guardar"}
             </Button>
           </div>
         </form>

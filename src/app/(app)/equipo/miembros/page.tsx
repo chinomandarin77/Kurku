@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { requireUser, isAdmin } from "@/lib/auth";
+import { isMissingFunction } from "@/lib/teams";
 import PageHead from "../../PageHead";
 import { removeMember, setMemberRole } from "../actions";
 import { Card, Select, Button } from "../../ui";
@@ -23,11 +24,18 @@ export default async function MiembrosPage() {
   const { supabase, user, profile } = await requireUser();
   if (!isAdmin(profile)) redirect("/dashboard");
 
-  const { data: members } = await supabase
-    .from("profiles")
-    .select("id, full_name, role, avatar_url")
-    .eq("team_id", profile!.team_id)
-    .order("role");
+  // 0022: todos los miembros del equipo, aunque ahora estén usando otro equipo
+  const rpc = await supabase.rpc("team_members_list");
+  let members = rpc.data;
+  if (rpc.error) {
+    if (!isMissingFunction(rpc.error)) console.error("[kurku] team_members_list", rpc.error);
+    const old = await supabase
+      .from("profiles")
+      .select("id, full_name, role, avatar_url")
+      .eq("team_id", profile!.team_id)
+      .order("role");
+    members = old.data;
+  }
 
   return (
     <div className="max-w-lg space-y-6">

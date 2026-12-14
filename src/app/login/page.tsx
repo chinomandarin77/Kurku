@@ -20,7 +20,8 @@ function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const next = searchParams.get("next");
-  const [mode, setMode] = useState<Mode>("login");
+  // ?modo=registro abre directo en "crear cuenta" (link de acceso del deportista)
+  const [mode, setMode] = useState<Mode>(searchParams.get("modo") === "registro" ? "signup" : "login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");

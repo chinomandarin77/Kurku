@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { isMissingFunction } from "@/lib/teams";
 import { display as rajdhani, mono } from "../../fonts";
 import JoinButton from "./JoinButton";
 
@@ -21,14 +22,25 @@ export default async function JoinTeamPage({
     data: { user },
   } = await supabase.auth.getUser();
 
+  // alreadyOnTeam: ya es miembro de ESTE equipo · blocked: base sin la 0022,
+  // donde todavía se puede estar en un solo equipo
   let alreadyOnTeam = false;
+  let hasOtherTeam = false;
+  let blocked = false;
   if (user) {
     const { data: profile } = await supabase
       .from("profiles")
       .select("team_id")
       .eq("id", user.id)
       .maybeSingle();
-    alreadyOnTeam = !!profile?.team_id;
+    const { data: mine, error } = await supabase.rpc("my_teams");
+    if (error && isMissingFunction(error)) {
+      blocked = !!profile?.team_id;
+    } else {
+      const ids = ((mine ?? []) as { id: string }[]).map((t) => t.id);
+      alreadyOnTeam = ids.includes(teamId);
+      hasOtherTeam = !alreadyOnTeam && ids.length > 0;
+    }
   }
 
   return (
@@ -82,11 +94,25 @@ export default async function JoinTeamPage({
             </Link>
           </>
         ) : alreadyOnTeam ? (
+          <>
+            <p className="mb-6 text-sm text-white/60">Ya perteneces a este equipo.</p>
+            <Link href="/dashboard" className="text-sm text-[#FF5A36] hover:underline">
+              Ir a Kurku →
+            </Link>
+          </>
+        ) : blocked ? (
           <p className="text-sm text-white/60">
             Ya perteneces a un equipo. No puedes unirte a otro.
           </p>
         ) : (
-          <JoinButton teamId={teamId} />
+          <>
+            {hasOtherTeam && (
+              <p className="mb-3 text-xs text-white/50">
+                Vas a quedar en tus dos equipos; cambias entre ellos desde el menú.
+              </p>
+            )}
+            <JoinButton teamId={teamId} />
+          </>
         )}
       </div>
     </main>
