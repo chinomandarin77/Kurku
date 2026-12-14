@@ -26,14 +26,21 @@ Si dos documentos se contradicen, manda el más reciente: `01-estado-actual-dic-
 - Los 11 commits de Cowork ("navegación por equipos" y correcciones) más esta documentación están en la rama
   **`claude/kurku-github-repos-yb15cv`** del fork. Los documentos hablan de `feat/navegacion-equipos`; es el mismo trabajo con otro nombre de rama.
 - `npm run build` pasa sin errores (comprobado el 14 dic 2026). Aún no se ha probado en el navegador.
-- Migraciones **0022–0025 sin aplicar** en la base real (comprobado el 14 dic: faltan `team_members`, `platform_admins`, `session_logs` y `forms`).
+- **Migraciones 0022–0025 APLICADAS el 14 dic 2026** en la base real (proyecto `bbbwftihgeeiqmdcyxsr`), en orden y sin errores.
+  Se verificó: las 15 tablas nuevas existen, todas las tablas tienen RLS, y no se perdió ningún dato (15 eventos, 3 perfiles, 3 atletas).
+  - Respaldo previo: esquema `respaldo_20261214` (events, injuries, profiles, athletes, teams). Se puede borrar cuando todo esté probado.
+  - `platform_admins`: r.sanguinetivelasco@gmail.com y vicenteguzmanarias@gmail.com (dueña de "Los AVENGERS").
+  - El historial de migraciones de Supabase ahora sí registra 0022–0025 (aplicadas con `apply_migration`).
+  - **Falta publicar el código:** hasta que el PR llegue a `main` del repo de Vicente, la web publicada sigue con el código viejo (que sigue funcionando con la base nueva).
+  - Pull Request: la app de Claude no tiene acceso al repo de Vicente, así que se abre a mano:
+    https://github.com/vicenteguzmanarias116-dev/Kurku/compare/main...chinomandarin77:Kurku:claude/kurku-github-repos-yb15cv?expand=1
 - Plan acordado: Vicente está ocupado ~3 semanas desde mediados de noviembre. Cuando vuelva, PR del fork a su repo,
   respaldo, migraciones 0022→0025 y fusión. Si no se puede subir, el trabajo queda en pausa hasta entonces.
 
 ## Pendientes técnicos acumulados (todos los documentos)
 
 1. **Publicar lo hecho** (ver pasos en `01`, sección 5).
-2. **Seguridad Supabase:** las 13 funciones `SECURITY DEFINER` siguen ejecutables por `anon` (comprobado el 14 dic 2026).
+2. **Seguridad Supabase:** 27 funciones `SECURITY DEFINER` son ejecutables por `anon` (14 dic 2026, tras las migraciones). Las de uso interno validan `auth.uid()` y fallan sin sesión, pero conviene cerrarlas. Seguras de revocar: las de trigger (`handle_new_user`, `rls_auto_enable`, `sync_team_membership`, `drop_invite_on_unlink`, `create_team_subscription`). Deben seguir públicas: `team_public_info`, `public_teams_directory`, `athlete_invite_info`, `calendar_feed_events`. Las auxiliares de RLS (`is_staff`, `my_team_id`...) mejor no tocarlas sin probar.
    Hacer una migración que quite `EXECUTE` a `anon` donde no haga falta (ver `04`). Revisarlo con Vicente.
 3. Activar la protección contra contraseñas filtradas en Supabase Auth (ajuste del panel, decidir con Vicente).
 4. Números de migración duplicados (`0009_*` y `0010_*`): documentar su orden.
