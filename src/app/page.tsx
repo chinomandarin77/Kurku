@@ -185,7 +185,6 @@ export default async function Home() {
 
         <header className="relative z-10 flex items-center justify-between px-6 py-6 sm:px-12">
           <div className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 bg-[#FF5A36]" />
             <span className={`${display.className} text-xl font-bold tracking-tight`}>
               KURKU
             </span>
@@ -410,7 +409,6 @@ export default async function Home() {
       <footer className="border-t border-white/10 px-6 py-10 sm:px-12">
         <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2">
-            <span className="h-2 w-2 bg-[#FF5A36]" />
             <span
               className={`${display.className} text-base font-bold tracking-tight`}
             >
