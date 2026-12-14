@@ -9,7 +9,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     <div className="flex min-h-screen flex-1 flex-col bg-canvas text-ink">
       <header className="flex items-center gap-4 bg-nav px-6 py-3 text-nav-ink sm:px-10">
         <Link href="/admin" className={`${rajdhani.className} flex items-center gap-2 text-lg font-bold`}>
-          <span className="h-2.5 w-2.5 bg-brand" />
           KURKU · Admin
         </Link>
         <nav className="flex gap-1 text-sm">
