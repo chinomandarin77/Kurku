@@ -36,6 +36,7 @@ export default function ResetPasswordPage() {
         href="/"
         className={`${rajdhani.className} relative z-10 mb-10 flex items-center gap-2 text-xl font-bold tracking-wide`}
       >
+        <span className="h-2.5 w-2.5 bg-[#FF5A36]" />
         KURKU
       </Link>
 
