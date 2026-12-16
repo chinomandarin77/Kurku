@@ -66,6 +66,5 @@ Garmin tiene pausadas las solicitudes nuevas y Apple Watch requiere app móvil.
 - Vicente instaló la app de Claude en su repo: se publica con push directo a `main` (Vercel despliega solo).
 - **Migración 0026 aplicada:** consentimiento de IA del deportista, resúmenes semanales y correo en `athlete_invites`.
 - Nuevo: resumen semanal con IA (ficha del deportista → Resumen). Requiere `ANTHROPIC_API_KEY` en Vercel y que el deportista lo autorice en Mi cuenta.
-- Nuevo: al crear un deportista con correo (o desde su ficha → Acceso) se le envía un correo de invitación. Requiere editar la plantilla "Magic Link" en Supabase (ver abajo).
+- Nuevo: al crear un deportista con correo (o desde su ficha → Acceso) se le envía un correo de invitación. Usa flujo implícito + `/auth/confirmar`: NO hace falta editar la plantilla de Supabase (el enlace debe estar permitido en Auth → URL Configuration: `/auth/callback`).
 - Nuevo: calendario con vista Día; página `/admin/vistas` con los accesos a las 4 vistas.
-- Plantilla Magic Link (Supabase → Authentication → Email Templates), enlace: `{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=email`

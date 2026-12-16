@@ -8,6 +8,12 @@ export async function GET(request: NextRequest) {
   const type = searchParams.get("type");
   const next = searchParams.get("next");
 
+  // correo de invitación (flujo implícito): la sesión viene en el "#", que solo
+  // lee el navegador → página cliente (el "#" se conserva en la redirección)
+  if (!code && !tokenHash && next?.startsWith("/acceso/")) {
+    return NextResponse.redirect(`${origin}/auth/confirmar?next=${encodeURIComponent(next)}`);
+  }
+
   const supabase = await createClient();
 
   if (code) {

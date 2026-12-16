@@ -29,7 +29,7 @@ export async function sendAthleteInvite(
 
   // cliente sin sesión: no debe tocar las cookies del coach
   const anon = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    auth: { flowType: "implicit", persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });
   const { error: mailError } = await anon.auth.signInWithOtp({
     email,
