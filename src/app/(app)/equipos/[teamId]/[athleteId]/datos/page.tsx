@@ -9,10 +9,10 @@ export default async function AthleteDataPage({
   searchParams,
 }: {
   params: Promise<{ teamId: string; athleteId: string }>;
-  searchParams: Promise<{ nuevo?: string }>;
+  searchParams: Promise<{ nuevo?: string; correo?: string }>;
 }) {
   const { teamId, athleteId } = await params;
-  const { nuevo } = await searchParams;
+  const { nuevo, correo } = await searchParams;
   const [{ supabase }, athlete, team] = await Promise.all([staffContext(), getAthlete(teamId, athleteId), getTeam(teamId)]);
 
   // link ya generado (si la migración 0023 está aplicada y existe)
@@ -25,7 +25,11 @@ export default async function AthleteDataPage({
       <SectionHead title="Datos personales" />
       {nuevo && (
         <p className="rounded-lg bg-ok-soft px-3 py-2 text-sm text-ok-text">
-          Deportista creado. Ahora mándale su link para que entre a Kurku.
+          {correo === "ok"
+            ? "Deportista creado. Le enviamos un correo para que entre a Kurku."
+            : correo === "error"
+              ? "Deportista creado, pero no se pudo enviar el correo. Prueba de nuevo abajo o mándale su link por WhatsApp."
+              : "Deportista creado. Ahora mándale su link para que entre a Kurku."}
         </p>
       )}
       <AccessCard

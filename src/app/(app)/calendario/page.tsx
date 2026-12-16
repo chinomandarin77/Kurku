@@ -4,6 +4,7 @@ import { requireUser, isStaff } from "@/lib/auth";
 import { rajdhani } from "../fonts";
 import PageHead from "../PageHead";
 import CalendarMonth from "./CalendarMonth";
+import DayView from "./DayView";
 import AthleteFilter from "./AthleteFilter";
 import type { EventLite, EventTemplate } from "./EventDialog";
 import { deleteTemplate } from "./actions";
@@ -42,15 +43,18 @@ export default async function CalendarioPage({
   const staff = isStaff(profile);
   const sp = await searchParams;
   const anchor = sp.d && !Number.isNaN(Date.parse(sp.d)) ? new Date(`${sp.d.slice(0, 10)}T12:00:00`) : new Date();
+  const dayView = sp.vista === "dia";
   const week = sp.vista === "semana";
+  const vistaNow: "mes" | "semana" | "dia" = dayView ? "dia" : week ? "semana" : "mes";
   // filtro: "" = todo el equipo · <id> = un deportista · g:<id> = un grupo
   const athleteFilter = staff && sp.atleta && /^(g:)?[0-9a-f-]{36}$/i.test(sp.atleta) ? sp.atleta : "";
 
   // links que conservan vista / filtro
-  const href = (o: { d?: string | null; vista?: boolean; atleta?: string }) => {
+  const href = (o: { d?: string | null; vista?: "mes" | "semana" | "dia"; atleta?: string }) => {
     const p = new URLSearchParams();
     if (o.d) p.set("d", o.d);
-    if (o.vista ?? week) p.set("vista", "semana");
+    const v = o.vista ?? vistaNow;
+    if (v !== "mes") p.set("vista", v);
     const a = o.atleta ?? athleteFilter;
     if (a) p.set("atleta", a);
     const q = p.toString();
@@ -115,7 +119,14 @@ export default async function CalendarioPage({
   let days: { key: string; num: number; inMonth: boolean; isToday: boolean }[];
   let label: string;
   let prevD: string, nextD: string;
-  if (week) {
+  if (dayView) {
+    const k = ymd(anchor);
+    days = [{ key: k, num: anchor.getDate(), inMonth: true, isToday: k === todayKey }];
+    label = anchor.toLocaleDateString("es-PE", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    label = label.charAt(0).toUpperCase() + label.slice(1);
+    prevD = ymd(addDays(anchor, -1));
+    nextD = ymd(addDays(anchor, 1));
+  } else if (week) {
     const start = mondayOf(anchor);
     days = Array.from({ length: 7 }, (_, i) => {
       const d = addDays(start, i);
@@ -168,34 +179,40 @@ export default async function CalendarioPage({
             <AthleteFilter athletes={athletes ?? []} groups={groups} value={athleteFilter} hrefFor={filterHrefs} />
           )}
           <div role="group" aria-label="Vista" className="flex rounded-lg border border-line bg-surface p-0.5 text-sm">
-            {[
-              { on: false, text: "Mes" },
-              { on: true, text: "Semana" },
-            ].map((o) => (
+            {(
+              [
+                { v: "mes", text: "Mes" },
+                { v: "semana", text: "Semana" },
+                { v: "dia", text: "Día" },
+              ] as const
+            ).map((o) => (
               <Link
                 key={o.text}
-                href={href({ d: sp.d ?? null, vista: o.on })}
-                aria-current={week === o.on ? "true" : undefined}
+                href={href({ d: sp.d ?? null, vista: o.v })}
+                aria-current={vistaNow === o.v ? "true" : undefined}
                 className={`rounded-md px-3 py-1 transition ${
-                  week === o.on ? "bg-brand-strong font-medium text-white" : "text-ink-2 hover:text-ink"
+                  vistaNow === o.v ? "bg-brand-strong font-medium text-white" : "text-ink-2 hover:text-ink"
                 }`}
               >
                 {o.text}
               </Link>
             ))}
           </div>
-          <Link href={href({ d: prevD })} aria-label={week ? "Semana anterior" : "Mes anterior"} className={navBtn}>
+          <Link href={href({ d: prevD })} aria-label="Anterior" className={navBtn}>
             ←
           </Link>
           <Link href={href({ d: null })} className={`${navBtn} text-sm font-medium`}>
             Hoy
           </Link>
-          <Link href={href({ d: nextD })} aria-label={week ? "Semana siguiente" : "Mes siguiente"} className={navBtn}>
+          <Link href={href({ d: nextD })} aria-label="Siguiente" className={navBtn}>
             →
           </Link>
         </div>
       </div>
 
+      {dayView ? (
+        <DayView dayKey={days[0].key} events={list} />
+      ) : (
       <CalendarMonth
         key={`${days[0].key}-${week}-${athleteFilter}`}
         days={days}
@@ -207,6 +224,7 @@ export default async function CalendarioPage({
         defaultAthleteId={athleteFilter || undefined}
         tall={week}
       />
+      )}
 
       {staff && templates.length > 0 && (
         <details className="rounded-xl border border-line bg-surface p-5">

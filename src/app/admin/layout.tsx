@@ -14,6 +14,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </Link>
         <nav className="flex gap-1 text-sm">
           <Link href="/admin" className="rounded-lg px-3 py-1.5 hover:bg-nav-2">Clientes</Link>
+          <Link href="/admin/vistas" className="rounded-lg px-3 py-1.5 hover:bg-nav-2">Las 4 vistas</Link>
           <Link href="/admin/registro" className="rounded-lg px-3 py-1.5 hover:bg-nav-2">Registro de cambios</Link>
         </nav>
         <span className="ml-auto hidden text-xs text-nav-ink-2 sm:block">{profile?.full_name}</span>

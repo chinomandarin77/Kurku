@@ -4,6 +4,8 @@ import TrendChart from "../../../atletas/[id]/TrendChart";
 import { MOOD, SLEEP, SORE, scaleWord } from "../../../salud/scale";
 import { ageFrom, athleteHref, eventIsFor, getAthlete, staffContext, teamGroups } from "../../data";
 import SectionHead from "./SectionHead";
+import WeeklySummaryCard from "./WeeklySummaryCard";
+import { weekStart } from "@/lib/week";
 
 type Checkin = {
   checkin_date: string;
@@ -25,6 +27,10 @@ export default async function AthleteSummaryPage({
   const [{ supabase }, a, groups] = await Promise.all([staffContext(), getAthlete(teamId, athleteId), teamGroups(teamId)]);
   const today = new Date().toISOString().slice(0, 10);
 
+  const [{ data: summaryRow }, { data: consentRow }] = await Promise.all([
+    supabase.from("weekly_summaries").select("summary").eq("athlete_id", athleteId).eq("week_start", weekStart()).maybeSingle(),
+    supabase.from("athlete_ai_consent").select("granted").eq("athlete_id", athleteId).maybeSingle(),
+  ]);
   const [{ data: checkins }, { data: events }, { data: routine }] = await Promise.all([
     supabase
       .from("health_checkins")
@@ -70,6 +76,16 @@ export default async function AthleteSummaryPage({
       <SectionHead title="Resumen" />
 
       <div className="grid gap-4 xl:grid-cols-2">
+        <Card className="xl:col-span-2">
+          <CardHeader title="Resumen semanal con IA" hint="Solo con la autorización del deportista" />
+          <WeeklySummaryCard
+            teamId={teamId}
+            athleteId={athleteId}
+            initial={(summaryRow?.summary as string | undefined) ?? null}
+            consent={!!consentRow?.granted}
+          />
+        </Card>
+
         <Card>
           <CardHeader title="Datos" action={more(href("datos"), "Editar")} />
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-4 xl:grid-cols-2">

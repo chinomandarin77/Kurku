@@ -60,3 +60,12 @@ Publicar lo hecho → resumen semanal con IA (API de Claude, con consentimiento 
 WHOOP directo → más marcas (Terra u Open Wearables; Polar AccessLink es la más fácil).
 Hoy los relojes entran vía Intervals.icu (`src/app/(app)/cuenta/intervals-actions.ts`, migración 0015).
 Garmin tiene pausadas las solicitudes nuevas y Apple Watch requiere app móvil.
+
+## Actualización 16 dic 2026
+
+- Vicente instaló la app de Claude en su repo: se publica con push directo a `main` (Vercel despliega solo).
+- **Migración 0026 aplicada:** consentimiento de IA del deportista, resúmenes semanales y correo en `athlete_invites`.
+- Nuevo: resumen semanal con IA (ficha del deportista → Resumen). Requiere `ANTHROPIC_API_KEY` en Vercel y que el deportista lo autorice en Mi cuenta.
+- Nuevo: al crear un deportista con correo (o desde su ficha → Acceso) se le envía un correo de invitación. Requiere editar la plantilla "Magic Link" en Supabase (ver abajo).
+- Nuevo: calendario con vista Día; página `/admin/vistas` con los accesos a las 4 vistas.
+- Plantilla Magic Link (Supabase → Authentication → Email Templates), enlace: `{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=email`

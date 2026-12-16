@@ -23,6 +23,14 @@ export default function AthleteFormClient({
         <input type="hidden" name="id" value={id} />
         {returnTo && <input type="hidden" name="return_to" value={returnTo} />}
         <ClientField name="full_name" label="Nombre completo" defaultValue={athlete.full_name} />
+        {id === "nuevo" && (
+          <ClientField
+            name="email"
+            label="Correo del deportista (le llegará una invitación para entrar)"
+            type="email"
+            defaultValue=""
+          />
+        )}
         <ClientField name="boat_class" label="Clase (ILCA 4 / 6 / 7)" defaultValue={athlete.boat_class} />
         <ClientField
           name="birthdate"

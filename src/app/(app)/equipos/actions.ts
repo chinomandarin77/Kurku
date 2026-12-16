@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
+import { sendAthleteInvite } from "@/lib/invite-email";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -36,6 +37,14 @@ export async function athleteInviteLink(athleteId: string, renew = false): Promi
     };
   }
   return { token: data as string };
+}
+
+/** Guarda el correo del deportista y le manda el correo para que entre a su cuenta (migración 0026). */
+export async function emailAthleteInvite(athleteId: string, email: string): Promise<{ ok?: true; error?: string }> {
+  if (!UUID_RE.test(athleteId)) return { error: "Deportista inválido." };
+  const { supabase } = await requireUser();
+  const r = await sendAthleteInvite(supabase, athleteId, email);
+  return r.ok ? { ok: true } : { error: r.error };
 }
 
 // ─── Grupos (migración 0023) ────────────────────────────────────────────────

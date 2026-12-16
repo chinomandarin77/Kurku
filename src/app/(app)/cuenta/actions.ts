@@ -41,3 +41,16 @@ export async function calendarFeedToken(renew = false): Promise<{ token?: string
   if (error) return { error: missing(error.message) };
   return { token: data.token as string };
 }
+
+/** El deportista autoriza (o retira) el uso de IA con sus datos. */
+export async function setAiConsent(granted: boolean): Promise<{ error?: string }> {
+  const { supabase, user } = await requireUser();
+  const { data: me } = await supabase.from("athletes").select("id").eq("profile_id", user.id).maybeSingle();
+  if (!me?.id) return { error: "No encontramos tu ficha de deportista." };
+  const { error } = await supabase
+    .from("athlete_ai_consent")
+    .upsert({ athlete_id: me.id, granted, updated_at: new Date().toISOString() }, { onConflict: "athlete_id" });
+  if (error) return { error: error.message };
+  revalidatePath("/cuenta");
+  return {};
+}
