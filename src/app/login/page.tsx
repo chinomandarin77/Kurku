@@ -30,6 +30,25 @@ function LoginForm() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  async function signInWithGoogle() {
+    setError(null);
+    const supabase = createClient();
+    const safeNext = next && /^\/(acceso|unirse|invitacion)\//.test(next) && !next.includes("//", 1) ? next : "";
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: `${location.origin}/auth/callback${safeNext ? `?next=${encodeURIComponent(safeNext)}` : ""}`,
+      },
+    });
+    if (error) {
+      setError(
+        /not enabled|unsupported provider/i.test(error.message)
+          ? "El acceso con Google aún no está activado. Usa tu correo y contraseña."
+          : error.message,
+      );
+    }
+  }
+
   async function forgotPassword() {
     if (!email) {
       setError("Escribe tu correo arriba primero.");
@@ -210,6 +229,16 @@ function LoginForm() {
                 {error}
               </p>
             )}
+            <div className="flex items-center gap-3 text-xs text-white/30">
+              <span className="h-px flex-1 bg-white/10" />o<span className="h-px flex-1 bg-white/10" />
+            </div>
+            <button
+              type="button"
+              onClick={signInWithGoogle}
+              className="w-full border border-white/20 bg-white/5 px-4 py-3 text-sm font-semibold text-white transition hover:border-cyan-300/60 hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300 focus-visible:outline-offset-2"
+            >
+              Continuar con Google
+            </button>
           </form>
         )}
       </div>
