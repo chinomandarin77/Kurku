@@ -1,0 +1,13 @@
+{
+  "id": "P020",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "price",
+  "reason": "Mi club es pequeño y no tiene presupuesto fijo para software; yo uso Spond y planes gratis y casi nunca pago. Un mes gratis esta bien para mirar, pero después no se quien lo pagaria.",
+  "objection": "No hay presupuesto para software y ya tengo herramientas gratuitas que cubren el calendario y los avisos.",
+  "would_change_my_mind": "Un plan gratis permanente para un equipo pequeño, o que la federación o un patrocinador lo pague.",
+  "price_too_cheap": 10,
+  "price_cheap": 25,
+  "price_expensive": 59,
+  "price_too_expensive": 110
+}

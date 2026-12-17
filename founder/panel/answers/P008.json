@@ -1,0 +1,13 @@
+{
+  "id": "P008",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "other",
+  "reason": "Yo no puedo pagar esto solo, tengo que llevarlo a los padres y ellos tienen que aprobar cualquier gasto nuevo. Probaría el mes gratis a lo mucho, pero suscribirme de verdad no depende de mí.",
+  "objection": "Los padres no van a aprobar una suscripción mensual sin ver primero que funciona en el celular, en la cancha, y sin un precio claro que pueda explicarles.",
+  "would_change_my_mind": "Un mes de prueba real con mi grupo donde los padres vean el semáforo funcionando, y poder mostrarles un precio fijo claro, idealmente un plan que ellos puedan repartir entre todos.",
+  "price_too_cheap": 15,
+  "price_cheap": 30,
+  "price_expensive": 70,
+  "price_too_expensive": 110
+}

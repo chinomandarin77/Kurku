@@ -1,0 +1,13 @@
+{
+  "id": "P007",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "habit",
+  "reason": "Mi problema es cobrar las mensualidades y ordenar a los padres, no medir la carga de entreno. Y mis atletas no van a anotar su entreno todos los días, ya me cuesta que contesten el WhatsApp.",
+  "objection": "Mis atletas no van a registrar sus entrenos todos los días; sin esos datos el semáforo no sirve de nada y yo pagaría por algo que nadie usa.",
+  "would_change_my_mind": "Que también me ayude a cobrar las mensualidades y avisar a los padres, y que me demuestren con una academia como la mía que los atletas sí lo llenan.",
+  "price_too_cheap": 100,
+  "price_cheap": 180,
+  "price_expensive": 300,
+  "price_too_expensive": 450
+}

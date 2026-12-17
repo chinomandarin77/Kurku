@@ -1,0 +1,13 @@
+{
+  "id": "P018",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "habit",
+  "reason": "Ya llevo todo en una planilla y grupos de WhatsApp y me funciona; no veo por qué pagar por algo que ya hago gratis. Me interesa lo de las sobrecargas, pero no lo suficiente para cambiar mi forma de trabajar.",
+  "objection": "Tendría que convencer a todos mis entrenadores y atletas de anotar en una app nueva cuando WhatsApp ya lo usan todos; y no sé si el semáforo es confiable de verdad.",
+  "would_change_my_mind": "Ver con mis propios atletas, en el mes gratis, que el semáforo detecta una sobrecarga antes de que haya lesión, y que anotar toma de verdad 1 minuto sin que nadie se queje.",
+  "price_too_cheap": 80,
+  "price_cheap": 150,
+  "price_expensive": 300,
+  "price_too_expensive": 500
+}

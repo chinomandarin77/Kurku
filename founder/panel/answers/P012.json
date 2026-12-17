@@ -1,0 +1,13 @@
+{
+  "id": "P012",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "need",
+  "reason": "Mi problema es cobrar las mensualidades y la morosidad de los padres, no analizar la carga de entreno. Con Excel y WhatsApp ya me las arreglo y esto no me ayuda a cobrar.",
+  "objection": "No resuelve lo que me duele, que es cobrar y organizar a los padres. Y para meter un gasto nuevo tengo que justificarlo ante los padres o la directiva.",
+  "would_change_my_mind": "Que incluyera cobro de mensualidades, recordatorios de pago a los padres y control de morosos, y que un padre o la directiva pudiera ver el beneficio sin pedirme explicaciones.",
+  "price_too_cheap": 80,
+  "price_cheap": 150,
+  "price_expensive": 300,
+  "price_too_expensive": 500
+}

@@ -1,0 +1,13 @@
+{
+  "id": "P017",
+  "buys": true,
+  "purchases_first_month": 1,
+  "reason_code": "need",
+  "reason": "Ya registro RPE por duración con mis atletas en una hoja de cálculo y es un trabajo manual; si Kurku calcula la carga y me da el semáforo, me ahorra tiempo. El primer mes gratis me deja probarlo con mi grupo real antes de pagar S/ 59.",
+  "objection": "No sé qué fórmula usa para la carga ni cómo define el riesgo de sobrecarga; si no puedo ver y entender el cálculo, no confío en un semáforo. Y tiene que funcionar bien en el celular en la cancha, con mala señal.",
+  "would_change_my_mind": "Que muestren la metodología del cálculo (carga y relación aguda/crónica) y que el atleta pueda anotar desde el celular aunque no haya internet.",
+  "price_too_cheap": 15,
+  "price_cheap": 35,
+  "price_expensive": 80,
+  "price_too_expensive": 130
+}

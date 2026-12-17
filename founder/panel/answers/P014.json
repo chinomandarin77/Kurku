@@ -1,0 +1,13 @@
+{
+  "id": "P014",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "habit",
+  "reason": "Ya llevo todo en mi planilla y los grupos de WhatsApp y me funciona gratis. No veo por qué pagar S/ 59 al mes por algo que ya hago, aunque el semáforo suena interesante.",
+  "objection": "Es un software nuevo, ¿y si desaparece con mis datos? Además tendría que convencer a mis atletas de usar otra app.",
+  "would_change_my_mind": "Que pueda probarlo con mi grupo real sin pagar, exportar todos mis datos a Excel cuando quiera, y ver que otros entrenadores que conozco ya lo usan; con un precio cerca de S/ 30 y pago por Yape.",
+  "price_too_cheap": 8,
+  "price_cheap": 20,
+  "price_expensive": 40,
+  "price_too_expensive": 65
+}

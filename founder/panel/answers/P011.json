@@ -1,0 +1,13 @@
+{
+  "id": "P011",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "habit",
+  "reason": "Ya lo hago con Excel y WhatsApp y me funciona. Con varias disciplinas y gente de otro club mirando, no voy a ser el primero en cambiar de herramienta.",
+  "objection": "No conozco ningun club que respeto que lo use, y que los atletas anoten cada dia es mas trabajo para mis entrenadores; dudo que lo hagan.",
+  "would_change_my_mind": "Ver que un club o federacion que respeto ya lo usa en varias disciplinas y que me lo recomiende.",
+  "price_too_cheap": 40,
+  "price_cheap": 100,
+  "price_expensive": 250,
+  "price_too_expensive": 450
+}
