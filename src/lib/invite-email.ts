@@ -22,6 +22,14 @@ export async function sendAthleteInvite(
   });
   if (error || !token) return { ok: false, error: error?.message ?? "No se pudo crear la invitación." };
 
+  return sendMagicLink(email, `/acceso/${token}`);
+}
+
+/** Manda el correo con el enlace que lleva a `next` (ruta interna). */
+export async function sendMagicLink(
+  email: string,
+  next: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host");
   const proto = h.get("x-forwarded-proto") ?? "https";
@@ -35,7 +43,7 @@ export async function sendAthleteInvite(
     email,
     options: {
       shouldCreateUser: true,
-      emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(`/acceso/${token}`)}`,
+      emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(next)}`,
     },
   });
   if (mailError) {

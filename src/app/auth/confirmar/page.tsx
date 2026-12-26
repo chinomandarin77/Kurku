@@ -12,7 +12,7 @@ export default function ConfirmarPage() {
     const access_token = hash.get("access_token");
     const refresh_token = hash.get("refresh_token");
     const next = new URLSearchParams(window.location.search).get("next") ?? "";
-    const dest = next.startsWith("/acceso/") && !next.includes("//") ? next : "/dashboard";
+    const dest = (next.startsWith("/acceso/") || next.startsWith("/invitacion/")) && !next.includes("//") ? next : "/dashboard";
     const session =
       access_token && refresh_token
         ? createClient().auth.setSession({ access_token, refresh_token })

@@ -3,6 +3,7 @@ import { requireUser, isAdmin } from "@/lib/auth";
 import { isMissingFunction } from "@/lib/teams";
 import PageHead from "../../PageHead";
 import TeamInvite from "../../atletas/TeamInvite";
+import StaffInvite from "./StaffInvite";
 import { removeMember, setMemberRole } from "../actions";
 import { Card, Select, Button } from "../../ui";
 
@@ -43,6 +44,8 @@ export default async function MiembrosPage() {
       <PageHead eyebrow="Staff · Atletas" title="Miembros del equipo" />
 
       {profile?.team_id && <TeamInvite supabase={supabase} teamId={profile.team_id} />}
+
+      <StaffInvite />
 
       <Card className="p-0">
         <div className="divide-y divide-line">

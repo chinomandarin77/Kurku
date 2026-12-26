@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireUser, isAdmin } from "@/lib/auth";
 import { isMissingFunction } from "@/lib/teams";
+import { sendMagicLink } from "@/lib/invite-email";
 
 export async function removeMember(formData: FormData) {
   const { supabase, profile, user } = await requireUser();
@@ -68,4 +69,19 @@ export async function setMemberRole(formData: FormData) {
   const { error } = await supabase.from("profiles").update({ role }).eq("id", id);
   if (error) throw new Error(error.message);
   revalidatePath("/equipo/miembros");
+}
+
+const STAFF_ROLES = ["coach", "fisico", "nutricionista", "admin"];
+
+/** Invita por correo a un coach / preparador físico / nutricionista (migración 0029). */
+export async function inviteStaff(email: string, role: string): Promise<{ ok?: true; error?: string }> {
+  const { supabase, profile } = await requireUser();
+  if (!isAdmin(profile)) return { error: "Solo el administrador puede invitar." };
+  const mail = email.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) return { error: "El correo no parece válido." };
+  if (!STAFF_ROLES.includes(role)) return { error: "Rol inválido." };
+  const { data: token, error } = await supabase.rpc("create_team_invite", { p_email: mail, p_role: role });
+  if (error || !token) return { error: error?.message ?? "No se pudo crear la invitación." };
+  const r = await sendMagicLink(mail, `/invitacion/${token}`);
+  return r.ok ? { ok: true } : { error: r.error };
 }
