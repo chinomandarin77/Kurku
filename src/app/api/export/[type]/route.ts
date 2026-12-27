@@ -75,23 +75,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ type: s
       }));
       return csvResponse("salud.csv", rows);
     }
-    case "lesiones": {
-      const { data } = await supabase
-        .from("injuries")
-        .select("reported_date, body_part, severity, status, expected_return, description, athletes(full_name)")
-        .eq("team_id", teamId)
-        .order("reported_date", { ascending: false });
-      const rows = (data ?? []).map((r) => ({
-        fecha: r.reported_date,
-        atleta: (r.athletes as unknown as { full_name: string } | null)?.full_name ?? "",
-        zona: r.body_part,
-        gravedad: r.severity ?? "",
-        estado: r.status,
-        retorno_estimado: r.expected_return ?? "",
-        detalle: r.description ?? "",
-      }));
-      return csvResponse("lesiones.csv", rows);
-    }
     default:
       return NextResponse.json({ error: "Tipo de reporte inválido." }, { status: 400 });
   }

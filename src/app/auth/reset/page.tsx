@@ -28,9 +28,7 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <main className="relative flex flex-1 flex-col items-center justify-center overflow-hidden bg-[#05080D] px-6 py-16 text-[#EAF2F6]">
-      <div className="radar-grid pointer-events-none absolute inset-0 opacity-40" />
-      <div className="scanline pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan-300/70 to-transparent" />
+    <main className="relative flex flex-1 flex-col items-center justify-center overflow-hidden bg-canvas px-6 py-16 text-ink">
 
       <Link
         href="/"
@@ -40,9 +38,9 @@ export default function ResetPasswordPage() {
         KURKU
       </Link>
 
-      <div className="cut-corner relative z-10 w-full max-w-sm border border-cyan-400/20 bg-[#0D141E]/80 p-8 backdrop-blur">
+      <div className="relative z-10 w-full max-w-sm rounded-card border border-line bg-surface shadow-card p-8">
         <span
-          className={`${mono.className} mb-2 block text-[11px] uppercase tracking-widest text-cyan-300`}
+          className={`${mono.className} mb-2 block text-[11px] uppercase tracking-widest text-brand-text`}
         >
           Nueva contraseña
         </span>
@@ -60,17 +58,17 @@ export default function ResetPasswordPage() {
             placeholder="Contraseña nueva"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full border border-white/15 bg-black/30 px-4 py-3 text-sm text-white placeholder:text-white/30 outline-none focus:border-cyan-300/60 focus:ring-1 focus:ring-cyan-300/40"
+            className="w-full border border-line-strong bg-sunken px-4 py-3 text-sm text-ink placeholder:text-ink-3 outline-none focus:border-brand-strong focus:ring-1 focus:ring-brand-strong"
           />
           <button
             type="submit"
             disabled={loading}
-            className="cut-corner w-full bg-[#FF5A36] px-4 py-3 text-sm font-semibold uppercase tracking-wide text-[#05080D] transition hover:bg-[#ff7154] disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300 focus-visible:outline-offset-2"
+            className="rounded-lg w-full bg-brand-strong px-4 py-3 text-sm font-semibold uppercase tracking-wide text-white transition hover:bg-brand-text disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-strong focus-visible:outline-offset-2"
           >
             {loading ? "Guardando…" : "Guardar contraseña"}
           </button>
           {error && (
-            <p className={`${mono.className} text-xs text-[#FF5A36]`}>
+            <p className={`${mono.className} text-xs text-brand-text`}>
               {error}
             </p>
           )}

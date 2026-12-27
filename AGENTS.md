@@ -1,12 +1,20 @@
 <!-- BEGIN:nextjs-agent-rules -->
 
-# This is NOT the Next.js you know
+## This is NOT the Next.js you know
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->
 
 # Mapa de Kurku: dónde buscar
 
@@ -15,9 +23,12 @@ Las rutas de la primera tabla son carpetas dentro de `src/app/(app)/`; los núme
 
 | Tema | Carpeta | Tablas / buckets | Migraciones |
 |---|---|---|---|
-| Panel / Hoy | `dashboard/` | `v_athlete_load`, lee varias | 0001 |
+| Panel / Hoy | `dashboard/` | `v_athlete_load`, `panel_prefs`, lee varias | 0001, 0025 |
+| Equipos → Deportistas → secciones, grupos, resumen con IA | `equipos/` | `athlete_groups`, `weekly_summaries`, `athlete_ai_consent` | 0022, 0023, 0026 |
+| Sesiones y carga (Foster) | `sesiones/`, `src/lib/load.ts` | `session_logs` | 0025 |
+| Formularios | `formularios/`, `src/lib/forms.ts` | `forms`, `form_assignments`, `form_responses` | 0023 |
 | Atletas | `atletas/` | `athletes`, `athlete-photos` | 0001, 0005 |
-| Calendario | `calendario/` | `events` | 0001, 0010_training_plans, 0019, 0021 |
+| Calendario, comentarios, plantillas, iCal | `calendario/`, `src/lib/events.ts`, `src/app/api/ical/` | `events`, `event_comments`, `event_templates`, `calendar_feeds` | 0001, 0010_training_plans, 0019, 0021, 0025 |
 | Rutina | `rutina/`, `rutina-lib/` | `routines`, `routine_checks`, `exercise_logs` | 0020 |
 | Entrenamientos | `entrenamientos/` | `training_sessions` | 0001 |
 | Salud | `salud/` | `health_checkins` | 0011_health_checkins, 0018 |
@@ -25,15 +36,18 @@ Las rutas de la primera tabla son carpetas dentro de `src/app/(app)/`; los núme
 | Mensajes | `mensajes/` | `direct_messages` | 0012 |
 | Noticias (RSS externo, sin base) | `noticias/` | — | — |
 | Página del equipo, anuncios, galería, módulos | `pagina-equipo/` | `teams`, `announcements`, `announcement-files`, `team-gallery` | 0009_team_gallery, 0010_announcement_files, 0011_team_modules |
-| Miembros y roles | `equipo/` | `profiles` | 0007, 0016 |
-| Mi cuenta, intervals.icu | `cuenta/` | `profiles`, `avatars`, `integrations` | 0007, 0008, 0015 |
+| Miembros, roles, invitar staff | `equipo/`, `src/app/invitacion/`, `src/lib/invite-email.ts` | `profiles`, `team_members` | 0007, 0016, 0022, 0029 |
+| Mi cuenta, intervals.icu, consentimiento IA | `cuenta/` | `profiles`, `avatars`, `integrations` | 0007, 0008, 0015, 0026 |
 
 ## Transversal (rutas desde la raíz)
 
 | Tema | Archivos | Migraciones |
 |---|---|---|
 | Login, sesión, permisos (`isStaff`), vista previa de rol | `src/lib/auth.ts`, `src/lib/supabase/`, `src/proxy.ts`, `src/app/login/`, `src/app/auth/`, `src/app/api/preview-role/` | 0001, 0002, 0016 |
-| Crear equipo y unirse por invitación | `src/app/equipo/nuevo/`, `src/app/unirse/[teamId]/` | 0003, 0004, 0006 |
+| Crear equipo, unirse y accesos del deportista | `src/app/equipo/nuevo/`, `src/app/unirse/`, `src/app/acceso/` | 0003, 0004, 0006, 0023, 0027, 0028 |
+| Back-office de Renzo y Vicente | `src/app/admin/`, `src/lib/admin.ts` | 0024 |
+| Privacidad y términos | `src/app/privacidad/`, `src/app/terminos/` | — |
+| Pruebas de lógica | `tests/logic.test.mjs` | — |
 | Navegación y módulos activables | `src/app/(app)/`: `modules.ts`, `layout.tsx`, `SideNav.tsx`, `BottomNav.tsx` | 0011_team_modules |
 | Componentes y estilos | `src/app/(app)/ui.tsx`, `src/app/(app)/PageHead.tsx`, `src/app/globals.css`, `src/components/ui/` | — |
 | Portada pública | `src/app/`: `page.tsx`, `HeroBackground.tsx`, `KurkuGlobe.tsx`, `Reveal.tsx` | 0009_public_teams_directory |

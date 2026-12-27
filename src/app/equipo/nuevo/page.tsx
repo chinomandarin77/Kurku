@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { display as rajdhani, mono } from "../../fonts";
-import { requireUser } from "@/lib/auth";
+import { requireUser, isStaff } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import TeamForm from "./TeamForm";
 
 export default async function NuevoEquipoPage() {
-  const { profile } = await requireUser();
-  if (profile?.team_id) redirect("/dashboard");
+  const { profile, realProfile } = await requireUser();
+  // un atleta tiene un solo equipo; el staff puede llevar varios
+  const another = !!profile?.team_id;
+  if (another && !isStaff(realProfile)) redirect("/dashboard");
 
   return (
     <main className="relative flex flex-1 flex-col items-center justify-center overflow-hidden bg-[#05080D] px-6 py-16 text-[#EAF2F6]">
@@ -30,14 +32,20 @@ export default async function NuevoEquipoPage() {
         <h1
           className={`${rajdhani.className} mb-1 text-3xl font-bold uppercase leading-none`}
         >
-          Crea tu equipo
+          {another ? "Crea otro equipo" : "Crea tu equipo"}
         </h1>
         <p className="mb-6 text-sm text-white/50">
           Quedas como admin. Después invitas al resto del staff y a los
           atletas.
+          {another && " Tus otros equipos siguen ahí: cambias entre ellos desde Equipos."}
         </p>
 
         <TeamForm />
+        {another && (
+          <Link href="/equipos" className="mt-4 block text-center text-sm text-white/50 hover:text-white">
+            ← Volver
+          </Link>
+        )}
       </div>
     </main>
   );

@@ -1,15 +1,9 @@
+import { weekStart } from "@/lib/week";
 import { requireUser, isStaff } from "@/lib/auth";
 import PageHead from "../PageHead";
 import { Card, Empty, LinkButton } from "../ui";
 import AthleteRoutineView from "../rutina-lib/AthleteRoutineView";
 import type { Days, InfoSection, LogEntry } from "../rutina-lib/types";
-
-function weekStart(d = new Date()) {
-  const day = (d.getDay() + 6) % 7;
-  const monday = new Date(d);
-  monday.setDate(d.getDate() - day);
-  return monday.toISOString().slice(0, 10);
-}
 
 export default async function RutinaPage() {
   const { supabase, user, profile } = await requireUser();

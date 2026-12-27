@@ -1,5 +1,6 @@
 "use client";
 
+import { useReducedMotion } from "@/lib/useReducedMotion";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 
@@ -109,23 +110,19 @@ function SpotlightReveal({
 
 export default function HeroBackground() {
   const [active, setActive] = useState(0);
-  const [reduceMotion, setReduceMotion] = useState(false);
+  const reduceMotion = useReducedMotion();
   const [cursor, setCursor] = useState({ x: -999, y: -999 });
   const mouse = useRef({ x: -999, y: -999 });
   const smooth = useRef({ x: -999, y: -999 });
   const rafRef = useRef<number | undefined>(undefined);
 
   useEffect(() => {
-    const reduce = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    setReduceMotion(reduce);
-    if (reduce) return;
+    if (reduceMotion) return;
     const id = setInterval(() => {
       setActive((i) => (i + 1) % IMAGES.length);
     }, 6000);
     return () => clearInterval(id);
-  }, []);
+  }, [reduceMotion]);
 
   useEffect(() => {
     if (reduceMotion || !SPOTLIGHT_IMAGE) return;

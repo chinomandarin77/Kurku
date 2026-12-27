@@ -1,12 +1,16 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { requireUser, isAdmin } from "@/lib/auth";
+import { requireUser, isAdmin, isStaff } from "@/lib/auth";
 import { rajdhani } from "./fonts";
 import AccountMenu from "./AccountMenu";
 import HeaderSettings from "./HeaderSettings";
 import { navFor } from "./modules";
 import BottomNav from "./BottomNav";
 import SideNav from "./SideNav";
+import SidebarFrame from "./SidebarFrame";
+import TeamSwitcher from "./TeamSwitcher";
+import { fetchMyTeams } from "@/lib/teams";
+import { isPlatformAdmin } from "@/lib/admin";
 
 const PREVIEW_LABEL: Record<string, string> = {
   coach: "Coach",
@@ -38,7 +42,9 @@ function Brand({ team }: { team: Team | null }) {
             {(team?.name ?? "K").charAt(0).toUpperCase()}
           </span>
         )}
-        <span className={`${rajdhani.className} truncate text-xl font-bold`}>
+        <span
+          className={`${rajdhani.className} truncate text-xl font-bold group-data-[compact=true]/side:sr-only 2xl:group-data-[compact=true]/side:not-sr-only`}
+        >
           {team?.name ?? "Kurku"}
         </span>
       </Link>
@@ -69,8 +75,24 @@ export default async function AppLayout({
     .eq("id", profile.team_id)
     .single<Team>();
 
+  const [myTeams, kurkuAdmin, dmUnread, commentUnread] = await Promise.all([
+    fetchMyTeams(supabase, { team_id: profile.team_id, role: realProfile?.role ?? profile.role }),
+    isPlatformAdmin(supabase),
+    // sin leer: mensajes directos + comentarios de sesiones (0 si falta la tabla)
+    supabase.from("direct_messages").select("id", { count: "exact", head: true }).eq("recipient_id", profile.id).is("read_at", null),
+    // comentarios del otro lado: el staff cuenta los de los deportistas y al revés
+    supabase
+      .from("event_comments")
+      .select("id", { count: "exact", head: true })
+      .eq("team_id", profile.team_id)
+      .eq("from_staff", !isStaff(realProfile ?? profile))
+      .neq("author_id", profile.id)
+      .is("read_at", null),
+  ]);
+  const badges = { mensajes: (dmUnread.count ?? 0) + (commentUnread.count ?? 0) };
+
   const hidden = new Set(team?.hidden_modules ?? []);
-  const { primary, more } = navFor(profile.role, hidden);
+  const { primary, more, groups } = navFor(profile.role, hidden);
 
   const account = (up: boolean) => (
     <>
@@ -86,19 +108,35 @@ export default async function AppLayout({
 
   return (
     <div className="flex flex-1 bg-canvas text-ink">
-      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-line bg-surface lg:flex">
-        <div className="px-5 py-5">
-          <Brand team={team} />
+      <SidebarFrame>
+        <div className="flex items-center gap-1 px-5 py-5 group-data-[compact=true]/side:px-[18px] 2xl:group-data-[compact=true]/side:px-5">
+          <div className="min-w-0 flex-1">
+            <Brand team={team} />
+          </div>
+          <div className="group-data-[compact=true]/side:hidden 2xl:group-data-[compact=true]/side:block">
+            <TeamSwitcher teams={myTeams} dark />
+          </div>
         </div>
-        <SideNav primary={primary} more={more} />
-        <div className="flex items-center gap-2 border-t border-line px-5 py-4">
+        <SideNav groups={groups} badges={badges} />
+        {kurkuAdmin && (
+          <Link
+            href="/admin"
+            title="Back-office de Kurku"
+            className="mx-3 mb-2 flex items-center gap-2 rounded-lg border border-nav-2 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-nav-ink-2 hover:text-nav-ink group-data-[compact=true]/side:justify-center group-data-[compact=true]/side:px-0 2xl:group-data-[compact=true]/side:justify-start 2xl:group-data-[compact=true]/side:px-3"
+          >
+            <span className="h-2 w-2 shrink-0 bg-brand" />
+            <span className="group-data-[compact=true]/side:sr-only 2xl:group-data-[compact=true]/side:not-sr-only">Admin Kurku</span>
+          </Link>
+        )}
+        <div className="flex items-center gap-2 border-t border-nav-2 px-5 py-4 group-data-[compact=true]/side:flex-col group-data-[compact=true]/side:px-0 2xl:group-data-[compact=true]/side:flex-row 2xl:group-data-[compact=true]/side:px-5">
           {account(true)}
         </div>
-      </aside>
+      </SidebarFrame>
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="relative z-20 flex items-center gap-3 border-b border-line bg-surface px-6 py-3 sm:px-10 lg:hidden">
           <Brand team={team} />
+          <TeamSwitcher teams={myTeams} />
           <div className="ml-auto flex items-center gap-3">{account(false)}</div>
         </header>
 
@@ -115,7 +153,7 @@ export default async function AppLayout({
 
         <main className="flex-1 px-6 pb-24 pt-6 sm:px-10 lg:pb-10">{children}</main>
 
-        <BottomNav primary={primary} more={more} />
+        <BottomNav primary={primary} more={more} badges={badges} />
       </div>
     </div>
   );

@@ -1,5 +1,6 @@
 "use server";
 
+import { todayYmd } from "@/lib/date";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 
@@ -15,7 +16,7 @@ export async function saveCheckin(data: {
   const { supabase, profile } = await requireUser();
   if (!profile?.team_id) throw new Error("Sin equipo.");
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayYmd();
   const { error } = await supabase.from("health_checkins").upsert(
     {
       team_id: profile.team_id,

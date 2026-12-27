@@ -249,21 +249,15 @@ function RotatingGlobe({
   const groupRef = useRef<THREE.Group>(null);
 
   // Load Earth textures
-  const [earthTexture, bumpTexture] = useTexture([
-    config.textureUrl,
-    config.bumpMapUrl,
-  ]);
-
-  // Configure textures
-  useMemo(() => {
-    if (earthTexture) {
-      earthTexture.colorSpace = THREE.SRGBColorSpace;
-      earthTexture.anisotropy = 16;
-    }
-    if (bumpTexture) {
-      bumpTexture.anisotropy = 8;
-    }
-  }, [earthTexture, bumpTexture]);
+  const [earthTexture, bumpTexture] = useTexture(
+    [config.textureUrl, config.bumpMapUrl],
+    // Configure textures
+    ([earth, bump]) => {
+      earth.colorSpace = THREE.SRGBColorSpace;
+      earth.anisotropy = 16;
+      bump.anisotropy = 8;
+    },
+  );
 
   // Create geometries
   const geometry = useMemo(() => {

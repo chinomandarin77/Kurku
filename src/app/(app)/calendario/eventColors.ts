@@ -14,8 +14,20 @@ export type EventColor = keyof typeof EVENT_COLORS;
 export const isEventColor = (c: unknown): c is EventColor =>
   typeof c === "string" && c in EVENT_COLORS;
 
+const KIND_COLOR: Record<string, EventColor> = {
+  regatta: "naranja",
+  injury: "rojo",
+  note: "gris",
+  cycle: "morado",
+  other: "ambar",
+};
+export const defaultColor = (kind: string): EventColor => KIND_COLOR[kind] ?? "azul";
+/** Punto/franja de color de un evento. */
+export const dotClass = (color: string | null | undefined, kind: string) =>
+  EVENT_COLORS[isEventColor(color) ? color : defaultColor(kind)].dot;
+
 /** Color elegido, o por defecto según el tipo (regata naranja, el resto azul). */
 export function chipClass(color: string | null | undefined, kind: string) {
   if (isEventColor(color)) return EVENT_COLORS[color].chip;
-  return kind === "regatta" ? EVENT_COLORS.naranja.chip : EVENT_COLORS.azul.chip;
+  return EVENT_COLORS[defaultColor(kind)].chip;
 }

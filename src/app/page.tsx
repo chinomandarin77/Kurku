@@ -419,6 +419,8 @@ export default async function Home() {
           </div>
 
           <p className="text-xs text-white/30">
+            <Link href="/privacidad" className="hover:underline">Privacidad</Link> ·{" "}
+            <Link href="/terminos" className="hover:underline">Términos</Link> ·{" "}
             © {new Date().getFullYear()} Kurku. Todos los derechos
             reservados.
           </p>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useReducedMotion } from "@/lib/useReducedMotion";
 import { useEffect, useRef, useState } from "react";
 
 /** Envuelve contenido y lo revela (fade + slide) al entrar en viewport. */
@@ -13,16 +14,12 @@ export default function Reveal({
   className?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
+  const [seen, setVisible] = useState(false);
+  const reduceMotion = useReducedMotion();
+  const visible = seen || reduceMotion;
 
   useEffect(() => {
-    const reduce = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    if (reduce) {
-      setVisible(true);
-      return;
-    }
+    if (reduceMotion) return;
     const el = ref.current;
     if (!el) return;
     const io = new IntersectionObserver(
@@ -42,7 +39,7 @@ export default function Reveal({
       io.disconnect();
       clearTimeout(fallback);
     };
-  }, []);
+  }, [reduceMotion]);
 
   return (
     <div

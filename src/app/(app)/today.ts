@@ -1,3 +1,4 @@
+import { todayYmd } from "@/lib/date";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Profile } from "@/lib/auth";
 
@@ -13,7 +14,7 @@ export async function getTodayCheckinStatus(
     .maybeSingle();
   if (!myAthlete) return { athleteId: null, done: true };
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayYmd();
   const { data: checkin } = await supabase
     .from("health_checkins")
     .select("id")

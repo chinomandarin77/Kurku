@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireUser, isStaff } from "@/lib/auth";
 import PageHead from "../PageHead";
-import InviteLink from "./InviteLink";
+import TeamInvite from "./TeamInvite";
 import ExportButton from "../ExportButton";
 import { Card, LinkButton, Empty } from "../ui";
 
@@ -36,7 +36,7 @@ export default async function AtletasPage() {
         )}
       </div>
 
-      {staff && profile?.team_id && <InviteLink teamId={profile.team_id} />}
+      {staff && profile?.team_id && <TeamInvite supabase={supabase} teamId={profile.team_id} />}
 
       <Card className="overflow-x-auto">
         <table className="w-full min-w-[420px] text-sm">

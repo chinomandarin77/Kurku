@@ -8,9 +8,12 @@ import { Card, Field, Input, Textarea, Button } from "../ui";
 export default function AthleteFormClient({
   id,
   athlete,
+  returnTo,
 }: {
   id: string;
   athlete: Record<string, unknown>;
+  /** a dónde volver después de guardar (vista de equipos) */
+  returnTo?: string;
 }) {
   const [error, formAction] = useActionState(saveAthlete, null);
 
@@ -18,7 +21,16 @@ export default function AthleteFormClient({
     <Card>
       <form action={formAction} className="space-y-3">
         <input type="hidden" name="id" value={id} />
+        {returnTo && <input type="hidden" name="return_to" value={returnTo} />}
         <ClientField name="full_name" label="Nombre completo" defaultValue={athlete.full_name} />
+        {id === "nuevo" && (
+          <ClientField
+            name="email"
+            label="Correo del deportista (le llegará una invitación para entrar)"
+            type="email"
+            defaultValue=""
+          />
+        )}
         <ClientField name="boat_class" label="Clase (ILCA 4 / 6 / 7)" defaultValue={athlete.boat_class} />
         <ClientField
           name="birthdate"

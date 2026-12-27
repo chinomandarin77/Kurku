@@ -9,9 +9,11 @@ import type { NavItem } from "./modules";
 export default function BottomNav({
   primary,
   more,
+  badges = {},
 }: {
   primary: NavItem[];
   more: NavItem[];
+  badges?: Record<string, number>;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -51,7 +53,14 @@ export default function BottomNav({
                 active ? "text-brand-text" : "text-ink-3"
               }`}
             >
-              <NavIcon name={item.key} className="h-5 w-5" />
+              <span className="relative">
+                <NavIcon name={item.key} className="h-5 w-5" />
+                {badges[item.key] > 0 && (
+                  <span className="absolute -right-2 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-strong px-1 text-[9px] font-bold text-white">
+                    {badges[item.key]}
+                  </span>
+                )}
+              </span>
               {item.label}
             </Link>
           );

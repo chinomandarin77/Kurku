@@ -1,13 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { useOrigin } from "@/lib/useOrigin";
 
-export default function InviteLink({ teamId }: { teamId: string }) {
+export default function InviteLink({ teamId, code }: { teamId: string; code: string | null }) {
   const [copied, setCopied] = useState(false);
-  const link =
-    typeof window !== "undefined"
-      ? `${window.location.origin}/unirse/${teamId}`
-      : "";
+  const origin = useOrigin();
+  const link = origin ? `${origin}/unirse/${teamId}${code ? `?codigo=${code}` : ""}` : "";
 
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-sm">

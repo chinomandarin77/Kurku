@@ -1,10 +1,11 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { display as rajdhani, mono } from "../fonts";
 import { createClient } from "@/lib/supabase/client";
+import { safeNext } from "@/lib/safe-next";
 
 type Mode = "login" | "signup";
 
@@ -19,8 +20,9 @@ export default function LoginPage() {
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const next = searchParams.get("next");
-  const [mode, setMode] = useState<Mode>("login");
+  const next = safeNext(searchParams.get("next"));
+  // ?modo=registro abre directo en "crear cuenta" (link de acceso del deportista)
+  const [mode, setMode] = useState<Mode>(searchParams.get("modo") === "registro" ? "signup" : "login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
@@ -28,6 +30,35 @@ function LoginForm() {
   const [forgotSent, setForgotSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [google, setGoogle] = useState(false);
+
+  // el botón solo aparece cuando Google está activado en Supabase
+  useEffect(() => {
+    fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/settings`, {
+      headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY! },
+    })
+      .then((r) => r.json())
+      .then((s) => setGoogle(s?.external?.google === true))
+      .catch(() => {});
+  }, []);
+
+  async function signInWithGoogle() {
+    setError(null);
+    const supabase = createClient();
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo: `${location.origin}/auth/callback${next ? `?next=${encodeURIComponent(next)}` : ""}`,
+      },
+    });
+    if (error) {
+      setError(
+        /not enabled|unsupported provider/i.test(error.message)
+          ? "El acceso con Google aún no está activado. Usa tu correo y contraseña."
+          : error.message,
+      );
+    }
+  }
 
   async function forgotPassword() {
     if (!email) {
@@ -86,9 +117,7 @@ function LoginForm() {
   }
 
   return (
-    <main className="relative flex flex-1 flex-col items-center justify-center overflow-hidden bg-[#05080D] px-6 py-16 text-[#EAF2F6]">
-      <div className="radar-grid pointer-events-none absolute inset-0 opacity-40" />
-      <div className="scanline pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-cyan-300/70 to-transparent" />
+    <main className="relative flex flex-1 flex-col items-center justify-center overflow-hidden bg-canvas px-6 py-16 text-ink">
 
       <Link
         href="/"
@@ -98,9 +127,9 @@ function LoginForm() {
         KURKU
       </Link>
 
-      <div className="cut-corner relative z-10 w-full max-w-sm border border-cyan-400/20 bg-[#0D141E]/80 p-8 backdrop-blur">
+      <div className="relative z-10 w-full max-w-sm rounded-card border border-line bg-surface shadow-card p-8">
         {!checkEmail && (
-          <div className="mb-6 flex border border-white/15">
+          <div className="mb-6 flex border border-line-strong">
             {(
               [
                 ["login", "Iniciar sesión"],
@@ -116,8 +145,8 @@ function LoginForm() {
                 }}
                 className={`${mono.className} flex-1 px-3 py-2.5 text-xs font-bold uppercase tracking-wide transition ${
                   mode === m
-                    ? "bg-[#FF5A36] text-[#05080D]"
-                    : "text-white/50 hover:text-white"
+                    ? "bg-brand-strong text-white"
+                    : "text-ink-2 hover:text-ink"
                 }`}
               >
                 {label}
@@ -127,7 +156,7 @@ function LoginForm() {
         )}
 
         <span
-          className={`${mono.className} mb-2 block text-[11px] uppercase tracking-widest text-cyan-300`}
+          className={`${mono.className} mb-2 block text-[11px] uppercase tracking-widest text-brand-text`}
         >
           {mode === "login" ? "Acceso del equipo" : "Coaches y staff"}
         </span>
@@ -138,15 +167,15 @@ function LoginForm() {
         </h1>
 
         {checkEmail ? (
-          <p className="text-sm text-white/60">
+          <p className="text-sm text-ink-2">
             Te enviamos un correo a{" "}
-            <strong className="text-white">{email}</strong> para confirmar tu
+            <strong className="text-ink">{email}</strong> para confirmar tu
             cuenta. Ábrelo y vuelve a entrar con tu correo y contraseña.
           </p>
         ) : forgotSent ? (
-          <p className="text-sm text-white/60">
+          <p className="text-sm text-ink-2">
             Te enviamos un enlace a{" "}
-            <strong className="text-white">{email}</strong> para elegir una
+            <strong className="text-ink">{email}</strong> para elegir una
             contraseña nueva.
           </p>
         ) : (
@@ -158,7 +187,7 @@ function LoginForm() {
                 placeholder="Tu nombre completo"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                className="w-full border border-white/15 bg-black/30 px-4 py-3 text-sm text-white placeholder:text-white/30 outline-none focus:border-cyan-300/60 focus:ring-1 focus:ring-cyan-300/40"
+                className="w-full border border-line-strong bg-sunken px-4 py-3 text-sm text-ink placeholder:text-ink-3 outline-none focus:border-brand-strong focus:ring-1 focus:ring-brand-strong"
               />
             )}
             <input
@@ -167,7 +196,7 @@ function LoginForm() {
               placeholder="tu@correo.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full border border-white/15 bg-black/30 px-4 py-3 text-sm text-white placeholder:text-white/30 outline-none focus:border-cyan-300/60 focus:ring-1 focus:ring-cyan-300/40"
+              className="w-full border border-line-strong bg-sunken px-4 py-3 text-sm text-ink placeholder:text-ink-3 outline-none focus:border-brand-strong focus:ring-1 focus:ring-brand-strong"
             />
             <input
               type="password"
@@ -176,12 +205,12 @@ function LoginForm() {
               placeholder="Contraseña"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full border border-white/15 bg-black/30 px-4 py-3 text-sm text-white placeholder:text-white/30 outline-none focus:border-cyan-300/60 focus:ring-1 focus:ring-cyan-300/40"
+              className="w-full border border-line-strong bg-sunken px-4 py-3 text-sm text-ink placeholder:text-ink-3 outline-none focus:border-brand-strong focus:ring-1 focus:ring-brand-strong"
             />
             <button
               type="submit"
               disabled={loading}
-              className="cut-corner w-full bg-[#FF5A36] px-4 py-3 text-sm font-semibold uppercase tracking-wide text-[#05080D] transition hover:bg-[#ff7154] disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-300 focus-visible:outline-offset-2"
+              className="rounded-lg w-full bg-brand-strong px-4 py-3 text-sm font-semibold uppercase tracking-wide text-white transition hover:bg-brand-text disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-strong focus-visible:outline-offset-2"
             >
               {loading
                 ? "Un momento…"
@@ -190,7 +219,7 @@ function LoginForm() {
                   : "Crear cuenta"}
             </button>
             {mode === "signup" && (
-              <p className="text-xs text-white/35">
+              <p className="text-xs text-ink-3">
                 Después de crear tu cuenta armas el equipo: nombre, escudo,
                 descripción y ubicación.
               </p>
@@ -199,18 +228,36 @@ function LoginForm() {
               <button
                 type="button"
                 onClick={forgotPassword}
-                className={`${mono.className} text-xs uppercase tracking-wider text-white/40 hover:text-cyan-300`}
+                className={`${mono.className} text-xs uppercase tracking-wider text-ink-3 hover:text-brand-text`}
               >
                 ¿Olvidaste tu contraseña?
               </button>
             )}
             {error && (
-              <p className={`${mono.className} text-xs text-[#FF5A36]`}>
+              <p className={`${mono.className} text-xs text-brand-text`}>
                 {error}
               </p>
             )}
+            {google && (
+              <>
+                <div className="flex items-center gap-3 text-xs text-ink-3">
+                  <span className="h-px flex-1 bg-line" />o<span className="h-px flex-1 bg-line" />
+                </div>
+                <button
+                  type="button"
+                  onClick={signInWithGoogle}
+                  className="w-full border border-line-strong bg-surface px-4 py-3 text-sm font-semibold text-ink transition hover:border-brand-strong hover:bg-sunken focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-strong focus-visible:outline-offset-2"
+                >
+                  Continuar con Google
+                </button>
+              </>
+            )}
           </form>
         )}
+        <p className="mt-5 text-center text-xs text-ink-3">
+          <Link href="/privacidad" className="hover:underline">Privacidad</Link> ·{" "}
+          <Link href="/terminos" className="hover:underline">Términos</Link>
+        </p>
       </div>
     </main>
   );

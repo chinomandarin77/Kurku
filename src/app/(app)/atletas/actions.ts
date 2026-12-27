@@ -3,6 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser, isStaff } from "@/lib/auth";
+import { sendAthleteInvite } from "@/lib/invite-email";
+
+/** Solo rutas internas de la vista de equipos; cualquier otra cosa vuelve a /atletas. */
+function returnTo(formData: FormData) {
+  const r = String(formData.get("return_to") || "");
+  return r.startsWith("/equipos/") && !r.includes("//") ? r : null;
+}
 
 function num(v: FormDataEntryValue | null) {
   const n = parseFloat(String(v ?? ""));
@@ -26,15 +33,28 @@ export async function saveAthlete(_prevState: string | null, formData: FormData)
   };
   if (!row.full_name) return "Falta el nombre.";
 
-  const q =
-    id && id !== "nuevo"
-      ? supabase.from("athletes").update(row).eq("id", id)
-      : supabase.from("athletes").insert(row);
-  const { error } = await q;
+  const isNew = !id || id === "nuevo";
+  const q = isNew
+    ? supabase.from("athletes").insert(row).select("id").single()
+    : supabase.from("athletes").update(row).eq("id", id).select("id").single();
+  const { data: saved, error } = await q;
   if (error) return error.message;
 
   revalidatePath("/atletas");
-  redirect("/atletas");
+  revalidatePath("/equipos", "layout");
+  // atleta nuevo con correo: se le manda el correo de acceso de una vez
+  const email = String(formData.get("email") || "").trim();
+  let mailFlag = "";
+  if (isNew && email && saved?.id) {
+    const r = await sendAthleteInvite(supabase, saved.id, email);
+    mailFlag = r.ok ? "&correo=ok" : "&correo=error";
+  }
+  const back = returnTo(formData);
+  // creado desde Equipos: directo a su ficha, para mandarle el link de acceso
+  if (isNew && back && saved?.id && row.team_id) {
+    redirect(`/equipos/${row.team_id}/${saved.id}/datos?nuevo=1${mailFlag}`);
+  }
+  redirect(back ?? "/atletas");
 }
 
 export async function deleteAthlete(formData: FormData) {
@@ -44,5 +64,6 @@ export async function deleteAthlete(formData: FormData) {
   const { error } = await supabase.from("athletes").delete().eq("id", id);
   if (error) throw new Error(error.message);
   revalidatePath("/atletas");
-  redirect("/atletas");
+  revalidatePath("/equipos", "layout");
+  redirect(returnTo(formData) ?? "/atletas");
 }

@@ -1,3 +1,4 @@
+import { todayYmd } from "@/lib/date";
 import { requireUser, isStaff } from "@/lib/auth";
 import PageHead from "../PageHead";
 import CheckinForm from "./CheckinForm";
@@ -20,7 +21,7 @@ type CheckinRow = {
 export default async function SaludPage() {
   const { supabase, user, profile, previewRole } = await requireUser();
   const staff = isStaff(profile);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayYmd();
 
   const { data: myAthlete } = await supabase
     .from("athletes")
