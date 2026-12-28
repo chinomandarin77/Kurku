@@ -78,9 +78,9 @@ Garmin tiene pausadas las solicitudes nuevas y Apple Watch requiere app móvil.
 
 ## Actualización 28 dic 2026
 
-- **Plan físico por semana** (rama `claude/exciting-einstein-2w89sa` del fork, sin publicar): cada semana puede tener su propio plan; `routines` queda como "semana tipo".
+- **Plan físico por semana** (publicado en el `main` de Vicente el 28 dic): cada semana puede tener su propio plan; `routines` queda como "semana tipo".
   Ejercicios con series, repeticiones, por lado, kg, descanso, nota, video y archivos. Copiar día o semana (también a otros deportistas, con subida de peso en %), pegar listas y gráfico de carga planificada.
-- **Migración 0030 SIN APLICAR en la base real.** Probada en Supabase local. Aplicarla ANTES de publicar el código.
+- **Migración 0030 APLICADA** en la base real el 28 dic 2026 (registrada como `0030_routine_weeks`).
 - Ya resueltos en el código (la sección 6 de `01` los da por abiertos): hora de Perú, agudo:crónico en deportistas nuevos y código secreto para unirse.
 - Pedido de Renzo para lo que sigue, en este orden propuesto:
   1. Calendario más simple y arrastrable.
