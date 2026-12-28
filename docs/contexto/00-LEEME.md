@@ -75,3 +75,16 @@ Garmin tiene pausadas las solicitudes nuevas y Apple Watch requiere app móvil.
 - Después del 16 dic se publicó: botón "Continuar con Google", arreglos de seguridad, hora de Perú, páginas legales e invitación de staff por correo (`0029_team_invites.sql`, registrada en Supabase como `0027_team_invites`).
 - Pendiente según la sesión del 26 dic: la clave `ANTHROPIC_API_KEY` en Vercel (la pone Vicente) y confirmar que Google esté activado en Supabase.
 - El análisis de negocio (consejo, competidores, panel de compradores) está en `founder/`, en la rama `claude/dazzling-turing-k69bkv` del fork.
+
+## Actualización 28 dic 2026
+
+- **Plan físico por semana** (rama `claude/exciting-einstein-2w89sa` del fork, sin publicar): cada semana puede tener su propio plan; `routines` queda como "semana tipo".
+  Ejercicios con series, repeticiones, por lado, kg, descanso, nota, video y archivos. Copiar día o semana (también a otros deportistas, con subida de peso en %), pegar listas y gráfico de carga planificada.
+- **Migración 0030 SIN APLICAR en la base real.** Probada en Supabase local. Aplicarla ANTES de publicar el código.
+- Ya resueltos en el código (la sección 6 de `01` los da por abiertos): hora de Perú, agudo:crónico en deportistas nuevos y código secreto para unirse.
+- Pedido de Renzo para lo que sigue, en este orden propuesto:
+  1. Calendario más simple y arrastrable.
+  2. Accesos: el deportista solo entra con la invitación de su preparador (quitar el registro por `/unirse`); revisar que el correo llegue. `/admin` solo para Renzo y Vicente.
+  3. Cruzar carga planificada con sueño, formularios y RPE, con lectura de la IA. Zonas de frecuencia cardíaca cuando haya datos de reloj.
+  4. Recuperación y sueño desde varias fuentes (WHOOP no puede ser la única; siempre con registro manual).
+  5. Página pública con más detalle de deportes, equipos y situaciones.

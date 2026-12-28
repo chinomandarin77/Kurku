@@ -1,8 +1,22 @@
+export type ExerciseFile = { path: string; name: string; type: string };
+
 export type Exercise = {
   name: string;
+  /** texto para mostrar ("4 × 8 por lado"). Se arma con sets/reps; en rutinas viejas es lo único que hay */
   sets_reps: string;
+  sets?: number | null;
+  /** texto: "8", "8-10", "30 s", "máx" */
+  reps?: string;
+  /** las repeticiones son de cada lado */
+  per_side?: boolean;
+  /** peso planificado, por repetición */
+  kg?: number | null;
+  rest_sec?: number | null;
   note?: string;
   weighted?: boolean; // default true
+  video_url?: string;
+  /** archivos en el bucket exercise-files */
+  files?: ExerciseFile[];
 };
 
 export type DayPlan = {

@@ -155,7 +155,7 @@ export default async function AthleteSummaryPage({
         </Card>
 
         <Card>
-          <CardHeader title="Rutina" action={more(href("rutina"), routine ? "Editar" : "Crear")} />
+          <CardHeader title="Plan físico" action={more(href("rutina"), routine ? "Editar" : "Crear")} />
           {routine ? (
             <p className="text-sm text-ink-2">
               <span className="font-medium text-ink">{routine.title}</span>
@@ -165,7 +165,7 @@ export default async function AthleteSummaryPage({
               </span>
             </p>
           ) : (
-            <Empty title="Todavía no tiene rutina." />
+            <Empty title="Todavía no tiene plan físico." />
           )}
         </Card>
 

@@ -1,11 +1,15 @@
+import { todayYmd } from "@/lib/date";
+import { nameKey, parseWeek } from "@/lib/plan";
 import { weekStart } from "@/lib/week";
 import { requireUser, isStaff } from "@/lib/auth";
 import PageHead from "../PageHead";
 import { Card, Empty, LinkButton } from "../ui";
 import AthleteRoutineView from "../rutina-lib/AthleteRoutineView";
-import type { Days, InfoSection, LogEntry } from "../rutina-lib/types";
+import { loadWeeks } from "../rutina-lib/data";
+import type { LogEntry } from "../rutina-lib/types";
+import { countPendingForms } from "../today";
 
-export default async function RutinaPage() {
+export default async function RutinaPage({ searchParams }: { searchParams: Promise<{ semana?: string }> }) {
   const { supabase, user, profile } = await requireUser();
   const staff = isStaff(profile);
 
@@ -17,7 +21,7 @@ export default async function RutinaPage() {
 
     return (
       <div className="space-y-6">
-        <PageHead eyebrow="Físico" title="Rutina" subtitle="Arma la rutina semanal de cada atleta." />
+        <PageHead eyebrow="Físico" title="Plan físico" subtitle="Elige un deportista para armar su semana." />
         <Card>
           {!athletes?.length ? (
             <Empty title="Todavía no hay atletas en el equipo." />
@@ -30,7 +34,7 @@ export default async function RutinaPage() {
                     {a.boat_class && <p className="text-xs text-ink-3">{a.boat_class}</p>}
                   </div>
                   <LinkButton href={`/rutina/${a.id}`} size="sm">
-                    Editar rutina
+                    Abrir plan
                   </LinkButton>
                 </li>
               ))}
@@ -50,7 +54,7 @@ export default async function RutinaPage() {
   if (!athlete) {
     return (
       <div className="space-y-6">
-        <PageHead eyebrow="Físico" title="Rutina" />
+        <PageHead eyebrow="Físico" title="Plan físico" />
         <Card>
           <Empty title="Tu cuenta no está vinculada a un atleta todavía." />
         </Card>
@@ -58,43 +62,18 @@ export default async function RutinaPage() {
     );
   }
 
-  const { data: routine } = await supabase
-    .from("routines")
-    .select("title, subtitle, days, info")
-    .eq("athlete_id", athlete.id)
-    .maybeSingle<{ title: string; subtitle: string | null; days: Days; info: InfoSection[] }>();
-
-  const hasContent =
-    !!routine &&
-    (routine.info?.length > 0 ||
-      Object.values(routine.days ?? {}).some(
-        (d) => d && (d.kind === "gym" ? (d.exercises?.length ?? 0) > 0 : d.title.trim() !== ""),
-      ));
-
-  if (!routine || !hasContent) {
-    return (
-      <div className="space-y-6">
-        <PageHead eyebrow="Físico" title="Rutina" />
-        <Card>
-          <Empty title="Tu coach todavía no armó tu rutina." hint="Cuando la publique, va a aparecer aquí." />
-        </Card>
-      </div>
-    );
-  }
-
-  const ws = weekStart();
-  const [{ data: checkRows }, { data: logRows }] = await Promise.all([
-    supabase
-      .from("routine_checks")
-      .select("weekday, done_indexes")
-      .eq("athlete_id", athlete.id)
-      .eq("week_start", ws),
+  const thisWeek = weekStart();
+  const ws = parseWeek((await searchParams).semana) ?? thisWeek;
+  const [plan, { data: checkRows }, { data: logRows }, pendingForms] = await Promise.all([
+    loadWeeks(supabase, athlete.id, [ws]),
+    supabase.from("routine_checks").select("weekday, done_indexes").eq("athlete_id", athlete.id).eq("week_start", ws),
     supabase
       .from("exercise_logs")
-      .select("id, weekday, exercise_index, kg, reps, logged_at")
+      .select("id, exercise_name, kg, reps, logged_at")
       .eq("athlete_id", athlete.id)
       .order("logged_at", { ascending: false })
       .limit(500),
+    countPendingForms(supabase, athlete.id),
   ]);
 
   const initialChecks: Record<number, number[]> = {};
@@ -104,16 +83,21 @@ export default async function RutinaPage() {
 
   const initialLogs: Record<string, LogEntry[]> = {};
   (logRows ?? []).forEach((r) => {
-    const key = `${r.weekday}-${r.exercise_index}`;
-    (initialLogs[key] ??= []).push({ id: r.id, kg: r.kg, reps: r.reps, logged_at: r.logged_at });
+    if (!r.exercise_name) return;
+    (initialLogs[nameKey(r.exercise_name)] ??= []).push({ id: r.id, kg: r.kg, reps: r.reps, logged_at: r.logged_at });
   });
 
   return (
     <AthleteRoutineView
-      title={routine.title}
-      subtitle={routine.subtitle}
-      days={routine.days ?? {}}
-      info={routine.info ?? []}
+      key={ws}
+      week={ws}
+      thisWeek={thisWeek}
+      today={todayYmd()}
+      pendingForms={pendingForms}
+      title={plan.base?.title ?? "Plan físico"}
+      subtitle={plan.base?.subtitle ?? null}
+      days={plan.daysFor(ws)}
+      info={plan.base?.info ?? []}
       initialChecks={initialChecks}
       initialLogs={initialLogs}
     />

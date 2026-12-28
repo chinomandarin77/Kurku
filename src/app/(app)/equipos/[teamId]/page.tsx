@@ -87,7 +87,7 @@ export default async function TeamOverviewPage({ params }: { params: Promise<{ t
                     ) : (
                       <Badge tone="warn">Sin check-in hoy</Badge>
                     )}
-                    {withRoutine.has(a.id) ? <Badge tone="info">Con rutina</Badge> : <Badge tone="neutral">Sin rutina</Badge>}
+                    {withRoutine.has(a.id) ? <Badge tone="info">Con plan</Badge> : <Badge tone="neutral">Sin plan</Badge>}
                   </div>
                   <p className="mt-3 truncate text-xs text-ink-3">
                     {next ? (

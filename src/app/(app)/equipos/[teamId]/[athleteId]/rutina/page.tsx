@@ -1,7 +1,8 @@
+import { parseWeek } from "@/lib/plan";
+import { weekStart } from "@/lib/week";
+import { loadPlanEditor } from "../../../../rutina-lib/data";
 import RoutineEditor from "../../../../rutina-lib/RoutineEditor";
-import type { Days, InfoSection } from "../../../../rutina-lib/types";
-import { ROUTINE_TEMPLATE } from "../../../../rutina-lib/template";
-import { getAthlete, staffContext } from "../../../data";
+import { athleteHref, getAthlete, staffContext } from "../../../data";
 
 // Mismo editor que /rutina/[athleteId], dentro de la vista en columnas.
 export default async function AthleteRoutinePage({
@@ -9,45 +10,25 @@ export default async function AthleteRoutinePage({
   searchParams,
 }: {
   params: Promise<{ teamId: string; athleteId: string }>;
-  searchParams: Promise<{ dia?: string }>;
+  searchParams: Promise<{ dia?: string; semana?: string }>;
 }) {
   const { teamId, athleteId } = await params;
-  // ?dia=0..6 llega desde el calendario (click en el día de rutina)
-  const { dia } = await searchParams;
+  // ?semana y ?dia=0..6 llegan desde el calendario (click en el día de rutina)
+  const { dia, semana } = await searchParams;
   const initialDay = dia && /^[0-6]$/.test(dia) ? Number(dia) : undefined;
   const [{ supabase }, athlete] = await Promise.all([staffContext(), getAthlete(teamId, athleteId)]);
-
-  const { data: routine } = await supabase
-    .from("routines")
-    .select("title, subtitle, days, info")
-    .eq("athlete_id", athleteId)
-    .maybeSingle<{ title: string; subtitle: string | null; days: Days; info: InfoSection[] }>();
-
-  // sin rutina, o rutina vacía: se ofrece la plantilla
-  const hasContent =
-    !!routine &&
-    (routine.info?.length > 0 ||
-      Object.values(routine.days ?? {}).some((d) => d?.kind === "gym" && (d.exercises?.length ?? 0) > 0));
+  const week = semana === "tipo" ? null : (parseWeek(semana) ?? weekStart());
+  const data = await loadPlanEditor(supabase, { athleteId, teamId, week });
 
   return (
     <div className="max-w-5xl">
       <RoutineEditor
-        key={`${athleteId}-${initialDay ?? ""}`}
-        initialDay={initialDay}
-        athleteId={athleteId}
+        key={`${athleteId}-${week}-${initialDay ?? ""}`}
+        data={data}
         athleteName={athlete.full_name}
-        isNew={!hasContent}
+        path={athleteHref(teamId, athleteId, "rutina")}
+        initialDay={initialDay}
         backHref={null}
-        initial={
-          !hasContent
-            ? { ...ROUTINE_TEMPLATE, title: routine?.title ?? ROUTINE_TEMPLATE.title }
-            : {
-                title: routine.title,
-                subtitle: routine.subtitle ?? "",
-                days: routine.days,
-                info: routine.info ?? [],
-              }
-        }
       />
     </div>
   );

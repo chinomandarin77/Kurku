@@ -5,7 +5,7 @@ import type { Profile } from "@/lib/auth";
 // (Atletas, Lesiones y Entrenamientos ya no están en el menú: los
 // deportistas se ven desde Equipos.)
 export const OPTIONAL_MODULES = [
-  { key: "rutina", href: "/rutina", label: "Rutina" },
+  { key: "rutina", href: "/rutina", label: "Plan físico" },
   { key: "calendario", href: "/calendario", label: "Calendario" },
   { key: "salud", href: "/salud", label: "Salud" },
   { key: "mensajes", href: "/mensajes", label: "Mensajes" },
@@ -17,7 +17,7 @@ export type NavGroup = { title?: string; items: NavItem[] };
 
 const ATHLETE_PRIMARY: NavItem[] = [
   { key: "dashboard", href: "/dashboard", label: "Hoy" },
-  { key: "rutina", href: "/rutina", label: "Rutina" },
+  { key: "rutina", href: "/rutina", label: "Plan físico" },
   { key: "calendario", href: "/calendario", label: "Calendario" },
   { key: "pagina-equipo", href: "/pagina-equipo", label: "Equipo" },
   { key: "mensajes", href: "/mensajes", label: "Mensajes" },
@@ -38,7 +38,7 @@ const S = {
   equipos: { key: "equipos", href: "/equipos", label: "Equipos" },
   mensajes: { key: "mensajes", href: "/mensajes", label: "Mensajes" },
   calendario: { key: "calendario", href: "/calendario", label: "Calendario del equipo" },
-  rutina: { key: "rutina", href: "/rutina", label: "Rutinas" },
+  rutina: { key: "rutina", href: "/rutina", label: "Plan físico" },
   formularios: { key: "formularios", href: "/formularios", label: "Formularios" },
   salud: { key: "salud", href: "/salud", label: "Salud" },
   noticias: { key: "noticias", href: "/noticias", label: "Noticias" },

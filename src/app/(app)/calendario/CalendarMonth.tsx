@@ -9,7 +9,7 @@ import { isRangeKind } from "@/lib/events";
 
 type Day = { key: string; num: number; inMonth: boolean; isToday: boolean };
 
-/** Rutina semanal del atleta, por día de la semana (0 = domingo). */
+/** Plan físico del atleta para una fecha. */
 export type RoutineDayChip = { label: string; href: string };
 
 const MAX_CHIPS = 4;
@@ -24,7 +24,7 @@ export default function CalendarMonth({
   groups,
   templates,
   defaultAthleteId,
-  routineByWeekday,
+  routineByDate,
   tall = false,
 }: {
   days: Day[];
@@ -36,7 +36,7 @@ export default function CalendarMonth({
   /** "Para" preseleccionado: id de deportista o "g:<id>" de grupo */
   defaultAthleteId?: string;
   /** muestra el día de rutina en cada casilla, con link para editarlo */
-  routineByWeekday?: Partial<Record<number, RoutineDayChip>>;
+  routineByDate?: Record<string, RoutineDayChip>;
   /** vista semana: casillas altas y más eventos por día */
   tall?: boolean;
 }) {
@@ -131,7 +131,7 @@ export default function CalendarMonth({
               return <div key={d.key} aria-hidden className={`${cellH} bg-sunken`} />;
             }
             const dayEvents = byDay.get(d.key) ?? [];
-            const routine = routineByWeekday?.[new Date(`${d.key}T12:00:00`).getDay()];
+            const routine = routineByDate?.[d.key];
             const selected = sel && d.key >= sel.from && d.key <= sel.to;
             return (
               <div
@@ -179,7 +179,7 @@ export default function CalendarMonth({
                     <Link
                       href={routine.href}
                       onPointerDown={(ev) => ev.stopPropagation()}
-                      title={`Rutina: ${routine.label} · click para editar este día`}
+                      title={`Plan físico: ${routine.label} · click para editar este día`}
                       className="pointer-events-auto relative mt-auto truncate rounded-md border border-dashed border-line-strong px-2 py-0.5 text-[11px] leading-tight text-ink-2 transition hover:border-brand hover:text-brand-text"
                     >
                       {routine.label}

@@ -1,7 +1,7 @@
 import { localNow } from "@/lib/date";
 import Link from "next/link";
 import CalendarMonth, { type RoutineDayChip } from "../../../../calendario/CalendarMonth";
-import type { Days } from "../../../../rutina-lib/types";
+import { loadWeeks } from "../../../../rutina-lib/data";
 import type { EventLite, EventTemplate } from "../../../../calendario/EventDialog";
 import { hasDebrief, isRangeKind } from "@/lib/events";
 import { fmtMinutes, sessionLoad } from "@/lib/load";
@@ -54,9 +54,9 @@ export default async function AthleteCalendarPage({
     .or(`starts_at.gte.${ymd(addDays(gridStart, -1))}T00:00:00Z,ends_at.gte.${ymd(addDays(gridStart, -1))}T00:00:00Z`)
     .lte("starts_at", `${ymd(addDays(gridStart, weeks * 7 + 1))}T23:59:59Z`)
     .order("starts_at");
-  const [{ data: events }, { data: routine }, { data: logRows }, { data: templateRows }] = await Promise.all([
+  const [{ data: events }, plan, { data: logRows }, { data: templateRows }] = await Promise.all([
     q,
-    supabase.from("routines").select("days").eq("athlete_id", athleteId).maybeSingle<{ days: Days }>(),
+    loadWeeks(supabase, athleteId, Array.from({ length: weeks }, (_, w) => ymd(addDays(gridStart, w * 7)))),
     supabase
       .from("session_logs")
       .select("id, event_id, log_date, title, duration_min, rpe")
@@ -69,13 +69,18 @@ export default async function AthleteCalendarPage({
   const logs = (logRows ?? []) as LogRow[];
   const doneIds = new Set(logs.map((l) => l.event_id).filter(Boolean));
 
-  // la rutina semanal se ve en cada día; click = editar ese día de la rutina
-  const routineByWeekday: Partial<Record<number, RoutineDayChip>> = {};
-  for (const [k, d] of Object.entries(routine?.days ?? {})) {
-    if (!d || d.kind === "rest") continue;
-    const label = d.title || (d.kind === "gym" ? "Gym" : "Actividad");
-    routineByWeekday[Number(k)] = { label, href: `${athleteHref(teamId, athleteId, "rutina")}?dia=${k}` };
-  }
+  // el plan físico de esa semana se ve en cada día; click = editar ese día
+  const routineByDate: Record<string, RoutineDayChip> = {};
+  days.forEach((day, i) => {
+    const ws = ymd(addDays(gridStart, Math.floor(i / 7) * 7));
+    const wd = (i + 1) % 7; // la grilla empieza en lunes
+    const d = plan.daysFor(ws)[String(wd)];
+    if (!d || d.kind === "rest") return;
+    routineByDate[day.key] = {
+      label: d.title || (d.kind === "gym" ? "Gym" : "Actividad"),
+      href: `${athleteHref(teamId, athleteId, "rutina")}?semana=${ws}&dia=${wd}`,
+    };
+  });
 
   // suyos + de sus grupos (+ los de todo el equipo, si está prendido)
   const base = athleteHref(teamId, athleteId, "calendario");
@@ -209,7 +214,7 @@ export default async function AthleteCalendarPage({
         groups={groups.map((g) => ({ id: g.id, name: g.name }))}
         templates={(templateRows ?? []) as EventTemplate[]}
         defaultAthleteId={athleteId}
-        routineByWeekday={routineByWeekday}
+        routineByDate={routineByDate}
       />
 
       <div className="mt-4 overflow-x-auto rounded-xl border border-line bg-surface">
@@ -241,7 +246,7 @@ export default async function AthleteCalendarPage({
         </table>
       </div>
       <p className="mt-2 text-xs text-ink-3">
-        Los recuadros punteados son su rutina semanal (gym u otra actividad): haz click para editar ese día.
+        Los recuadros punteados son su plan físico (gym u otra actividad): haz click para editar ese día.
       </p>
     </div>
   );

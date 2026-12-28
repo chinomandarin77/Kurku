@@ -29,7 +29,7 @@ Las rutas de la primera tabla son carpetas dentro de `src/app/(app)/`; los núme
 | Formularios | `formularios/`, `src/lib/forms.ts` | `forms`, `form_assignments`, `form_responses` | 0023 |
 | Atletas | `atletas/` | `athletes`, `athlete-photos` | 0001, 0005 |
 | Calendario, comentarios, plantillas, iCal | `calendario/`, `src/lib/events.ts`, `src/app/api/ical/` | `events`, `event_comments`, `event_templates`, `calendar_feeds` | 0001, 0010_training_plans, 0019, 0021, 0025 |
-| Rutina | `rutina/`, `rutina-lib/` | `routines`, `routine_checks`, `exercise_logs` | 0020 |
+| Plan físico (rutina): semanas, copiar, carga planificada, video y archivos | `rutina/`, `rutina-lib/`, `src/lib/plan.ts` | `routines` (semana tipo), `routine_weeks`, `routine_checks`, `exercise_logs`, `exercise-files` | 0020, 0030 |
 | Entrenamientos | `entrenamientos/` | `training_sessions` | 0001 |
 | Salud | `salud/` | `health_checkins` | 0011_health_checkins, 0018 |
 | Lesiones | `lesiones/` | `injuries` | 0013 |

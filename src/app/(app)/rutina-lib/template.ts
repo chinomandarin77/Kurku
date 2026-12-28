@@ -26,16 +26,12 @@ export const ROUTINE_TEMPLATE: { title: string; subtitle: string; days: Days; in
   ],
 };
 
-/** Quita filas vacías antes de guardar: el atleta solo ve lo que el staff llenó. */
-export function cleanRoutine(days: Days, info: InfoSection[]) {
-  const cleanDays: Days = {};
-  for (const [k, d] of Object.entries(days)) {
-    if (!d) continue;
-    cleanDays[k] =
-      d.kind === "gym" ? { ...d, exercises: (d.exercises ?? []).filter((e) => e.name.trim() || e.sets_reps.trim()) } : d;
-  }
-  const cleanInfo = info
-    .map((s) => ({ title: s.title.trim(), items: s.items.map((i) => i.trim()).filter(Boolean) }))
+/** Quita secciones vacías antes de guardar. */
+export const cleanInfo = (info: InfoSection[]): InfoSection[] =>
+  (Array.isArray(info) ? info : [])
+    .slice(0, 20)
+    .map((s) => ({
+      title: String(s.title ?? "").trim().slice(0, 120),
+      items: (s.items ?? []).map((i) => String(i).trim().slice(0, 1000)).filter(Boolean).slice(0, 40),
+    }))
     .filter((s) => s.title && s.items.length);
-  return { days: cleanDays, info: cleanInfo };
-}

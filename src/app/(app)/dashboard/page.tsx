@@ -5,11 +5,12 @@ import { rajdhani } from "../fonts";
 import PageHead from "../PageHead";
 import WelcomeModal from "../WelcomeModal";
 import { Card } from "../ui";
-import { getTodayCheckinStatus } from "../today";
+import { countPendingForms, getTodayCheckinStatus } from "../today";
+import { loadWeeks } from "../rutina-lib/data";
 import ViewAllToggle from "./ViewAllToggle";
 import StaffPanel from "./StaffPanel";
 import { daysUntil, hasDebrief } from "@/lib/events";
-import { formAppliesTo, localYmd, type Form } from "@/lib/forms";
+import { localYmd } from "@/lib/forms";
 
 export default async function Dashboard({
   searchParams,
@@ -50,11 +51,11 @@ async function AthleteHome({
   monday.setDate(monday.getDate() - dow);
   const weekStart = localYmd(monday);
 
-  const [checkin, { data: routine }, { data: checkRow }, { data: nextEvents }, { data: myGroupRows }] = await Promise.all([
+  const [checkin, plan, { data: checkRow }, { data: nextEvents }, { data: myGroupRows }] = await Promise.all([
     getTodayCheckinStatus(supabase, profile),
     myAthleteId
-      ? supabase.from("routines").select("title, days").eq("athlete_id", myAthleteId).maybeSingle()
-      : Promise.resolve({ data: null }),
+      ? loadWeeks(supabase, myAthleteId, [weekStart])
+      : Promise.resolve(null),
     myAthleteId
       ? supabase
           .from("routine_checks")
@@ -76,26 +77,9 @@ async function AthleteHome({
   ]);
   const myGroups = new Set((myGroupRows ?? []).map((g) => g.group_id as string));
 
-  type RoutineDay = {
-    kind: "gym" | "other" | "rest";
-    title: string;
-    focus?: string;
-    notes?: string;
-    exercises?: unknown[];
-  };
-  const todayPlan = (routine?.days as Record<string, RoutineDay> | undefined)?.[String(weekday)];
+  const todayPlan = plan?.daysFor(weekStart)[String(weekday)];
   // formularios del coach que le tocan hoy y todavía no respondió
-  let pendingForms = 0;
-  if (myAthleteId) {
-    const [{ data: forms }, { data: asg }, { data: resp }] = await Promise.all([
-      supabase.from("forms").select("*").eq("active", true),
-      supabase.from("form_assignments").select("form_id, athlete_id").eq("athlete_id", myAthleteId),
-      supabase.from("form_responses").select("form_id").eq("athlete_id", myAthleteId).eq("response_date", localYmd()),
-    ]);
-    const set = new Set((asg ?? []).map((a) => `${a.form_id}:${a.athlete_id}`));
-    const done = new Set((resp ?? []).map((r) => r.form_id as string));
-    pendingForms = ((forms ?? []) as Form[]).filter((f) => formAppliesTo(f, myAthleteId, weekday, set) && !done.has(f.id)).length;
-  }
+  const pendingForms = myAthleteId ? await countPendingForms(supabase, myAthleteId) : 0;
   // sesiones de hoy y ayer que le tocaban y todavía no registró ("¿Cómo te fue?")
   type Ev = { id: string; title: string; kind: string; starts_at: string; athlete_id: string | null; group_id?: string | null };
   const isMine = (e: Ev) =>
