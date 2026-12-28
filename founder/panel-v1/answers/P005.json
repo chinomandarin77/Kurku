@@ -1,0 +1,13 @@
+{
+  "id": "P005",
+  "buys": true,
+  "purchases_first_month": 1,
+  "reason_code": "need",
+  "reason": "Ya perdí atletas por sobrecarga y no tengo cómo medirlo, solo ojo y WhatsApp. Con el primer mes gratis y S/ 59 por un solo equipo, lo pruebo con mi grupo real y si mis atletas lo usan, me quedo.",
+  "objection": "Que mis atletas y sus padres no se acuerden de anotar el entreno cada día y el semáforo quede vacío; ya me cuesta que respondan en WhatsApp. Y que no ande bien en el celular en la cancha o el muelle.",
+  "would_change_my_mind": "Que me dejen probarlo con mis atletas reales y vea que la mayoría lo llena sin que yo los persiga, y que funcione sin problemas en el celular.",
+  "price_too_cheap": 15,
+  "price_cheap": 35,
+  "price_expensive": 80,
+  "price_too_expensive": 130
+}

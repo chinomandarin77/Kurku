@@ -3,11 +3,11 @@
   "buys": false,
   "purchases_first_month": 0,
   "reason_code": "need",
-  "reason": "Mi problema real es cobrar las mensualidades y organizar a los padres, no analizar la carga de los atletas. Esto no resuelve eso, y ya hay opciones gratis o mas baratas como Spond o TeamSnap.",
-  "objection": "No me ayuda con la morosidad ni con los padres, y cualquier gasto nuevo lo tiene que aprobar la directiva; no les puedo pedir plata por algo que no ataca mi dolor.",
-  "would_change_my_mind": "Que incluya cobro de mensualidades con recordatorios a los padres y control de morosos, para poder justificarlo ante la directiva.",
-  "price_too_cheap": 40,
-  "price_cheap": 80,
-  "price_expensive": 200,
-  "price_too_expensive": 350
+  "reason": "Mi problema es cobrar las mensualidades, no medir la carga. Llevo todo en Excel y WhatsApp y funciona gratis; el cobro por Yape que me interesaría aún no existe.",
+  "objection": "Es otra cosa más que los atletas tienen que llenar y que yo tengo que revisar, y para pagar algo nuevo tengo que convencer a los padres o a la directiva. Lo que me duele es el cobro, y eso aún no está disponible.",
+  "would_change_my_mind": "Que el cobro de mensualidades por Yape con recordatorios por WhatsApp ya funcione, todo en una sola herramienta, y que alguien me muestre en mi propio grupo que los atletas sí lo llenan.",
+  "price_too_cheap": 20,
+  "price_cheap": 45,
+  "price_expensive": 110,
+  "price_too_expensive": 190
 }

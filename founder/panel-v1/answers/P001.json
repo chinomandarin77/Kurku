@@ -1,0 +1,13 @@
+{
+  "id": "P001",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "habit",
+  "reason": "Ya llevo todo en mi planilla y los grupos de WhatsApp y me funciona gratis; no veo razón para pagar S/ 299 al mes por algo que ya hago. Quizás probaría el mes gratis, pero no me comprometo a pagar.",
+  "objection": "Mis entrenadores y atletas ya usan WhatsApp y Excel; si tengo que hacer que 300 atletas anoten cada día en otra app y además pagar, se me complica y no la usan. Además no sé si sirve igual para vela, natación y vóley, y si funciona en la cancha o en el muelle con mala señal.",
+  "would_change_my_mind": "Verlo funcionando con mis atletas reales en el celular, sin internet fuerte, con un semáforo que de verdad me avise de una lesión que no vi, y que el plan de academia cueste claramente menos de lo que me cuesta una lesión o el tiempo perdido en la planilla.",
+  "price_too_cheap": 80,
+  "price_cheap": 150,
+  "price_expensive": 350,
+  "price_too_expensive": 600
+}

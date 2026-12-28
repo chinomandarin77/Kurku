@@ -1,0 +1,13 @@
+{
+  "id": "P004",
+  "buys": true,
+  "purchases_first_month": 1,
+  "reason_code": "need",
+  "reason": "He visto atletas lesionarse por cargas mal medidas y esto es justo RPE por duración, que yo ya uso en papel. Con el primer mes gratis lo pruebo con mi grupo real; si me sirve, S/ 59 lo pago yo sin pedirle presupuesto a nadie.",
+  "objection": "No me dicen cómo calculan la carga ni cómo definen el semáforo. Si es una fórmula opaca o no la puedo ajustar a mi grupo, no me sirve; y si los atletas no llenan el registro a diario, el semáforo miente.",
+  "would_change_my_mind": "Que muestren el método de cálculo (carga semanal, relación aguda/crónica o similar) y me dejen exportar mis datos.",
+  "price_too_cheap": 15,
+  "price_cheap": 35,
+  "price_expensive": 80,
+  "price_too_expensive": 130
+}

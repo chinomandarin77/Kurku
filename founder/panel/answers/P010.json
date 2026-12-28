@@ -2,12 +2,12 @@
   "id": "P010",
   "buys": false,
   "purchases_first_month": 0,
-  "reason_code": "trust",
-  "reason": "Me gusta la idea del semáforo porque he visto atletas lesionarse por cargas mal medidas, pero yo casi nunca pago software y menos si no veo cómo pagarlo en soles con factura. Probaría el mes gratis, pero no me convence de que lo vaya a pagar después.",
-  "objection": "No dice que emita factura o boleta electrónica ni cobre en soles de forma clara, y mis atletas tendrían que anotar sus datos todos los días; si no lo hacen, el semáforo no sirve y estaría pagando S/ 299 por algo que ya hago gratis con Spond y una hoja de cálculo.",
-  "would_change_my_mind": "Factura electrónica con RUC, cobro claro en soles, y una versión gratis que me deje usar con parte de mi academia, o ver con mis propios atletas que el semáforo detecta riesgos reales antes de pagar.",
-  "price_too_cheap": 60,
-  "price_cheap": 120,
-  "price_expensive": 250,
-  "price_too_expensive": 400
+  "reason_code": "habit",
+  "reason": "Ya coordino todo con Excel y los grupos de WhatsApp y me funciona, y casi nunca pago por software. Probaría el mes gratis si me da curiosidad, pero no me veo pagando después.",
+  "objection": "Es una app más que mis atletas y los padres tendrían que aprender a usar, cuando ya todos están en WhatsApp. Y S/ 149 al mes por algo que hoy hago gratis me cuesta justificarlo.",
+  "would_change_my_mind": "Que sea realmente gratis hasta cierto número de atletas, o que los cobros por Yape y los recordatorios por WhatsApp ya estén funcionando, para que me ahorre trabajo de verdad.",
+  "price_too_cheap": 15,
+  "price_cheap": 40,
+  "price_expensive": 90,
+  "price_too_expensive": 140
 }

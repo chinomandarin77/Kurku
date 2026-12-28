@@ -3,11 +3,11 @@
   "buys": false,
   "purchases_first_month": 0,
   "reason_code": "habit",
-  "reason": "Ya lo hago con Excel y WhatsApp y me funciona. Con varias disciplinas y gente de otro club mirando, no voy a ser el primero en cambiar de herramienta.",
-  "objection": "No conozco ningun club que respeto que lo use, y que los atletas anoten cada dia es mas trabajo para mis entrenadores; dudo que lo hagan.",
-  "would_change_my_mind": "Ver que un club o federacion que respeto ya lo usa en varias disciplinas y que me lo recomiende.",
-  "price_too_cheap": 40,
-  "price_cheap": 100,
-  "price_expensive": 250,
-  "price_too_expensive": 450
+  "reason": "Yo llevo todo en mi planilla y mis grupos de WhatsApp desde hace años y me funciona gratis. No veo por qué pagar por algo que ya hago, y menos si no sé si sirve en mi deporte.",
+  "objection": "No sé si sirve en mi deporte, y mis atletas y los padres ya están acostumbrados al WhatsApp; ponerlos a registrar en otra app es un trabajo extra que nadie va a hacer.",
+  "would_change_my_mind": "Que me lo muestren funcionando en una academia como la mía, con mi deporte, y que el cobro de mensualidades por Yape y los recordatorios por WhatsApp ya estén disponibles.",
+  "price_too_cheap": 30,
+  "price_cheap": 80,
+  "price_expensive": 150,
+  "price_too_expensive": 250
 }

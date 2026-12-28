@@ -1,0 +1,222 @@
+[
+ {
+  "id": "P001",
+  "name": "June",
+  "age": 32,
+  "segment": "Dueño o director de academia deportiva",
+  "income": 79000,
+  "behaviour": "Excel y WhatsApp de toda la vida",
+  "behaviour_how": "Lleva todo en una planilla y grupos de WhatsApp; no ve razón para pagar algo que ya hace gratis.",
+  "objection": "Necesito que funcione en el celular, en la cancha o en el muelle",
+  "habit": "entrenas varias disciplinas distintas: fútbol, vóley, natación, atletismo, vela, remo, tenis"
+ },
+ {
+  "id": "P002",
+  "name": "Noah",
+  "age": 48,
+  "segment": "Directivo de club o federación pequeña",
+  "income": 127000,
+  "behaviour": "Decide con la directiva o los padres",
+  "behaviour_how": "No puede pagar solo; necesita aprobación del comité y precios claros.",
+  "objection": "No cobra en soles ni da factura o boleta electrónica, ¿cómo pago?",
+  "habit": "entrenas varias disciplinas distintas: fútbol, vóley, natación, atletismo, vela, remo, tenis"
+ },
+ {
+  "id": "P003",
+  "name": "Hamza",
+  "age": 38,
+  "segment": "Directivo de club o federación pequeña",
+  "income": 142000,
+  "behaviour": "Cobra mensualidades y le duele la morosidad",
+  "behaviour_how": "Su dolor real es cobrar y organizar a los padres, más que analizar datos.",
+  "objection": "Hay opciones gratis o más baratas (Spond, TeamSnap, apps de academias)",
+  "habit": "dependes de que los padres o la directiva aprueben cualquier gasto nuevo"
+ },
+ {
+  "id": "P004",
+  "name": "Mira",
+  "age": 56,
+  "segment": "Entrenador independiente con grupo propio",
+  "income": 46000,
+  "behaviour": "Académico y metódico",
+  "behaviour_how": "Estudió ciencias del deporte, conoce RPE y carga, y compara herramientas serias.",
+  "objection": "Mi club no tiene presupuesto fijo para software",
+  "habit": "has visto atletas lesionarse por cargas mal medidas y no tienes forma de comprobarlo"
+ },
+ {
+  "id": "P005",
+  "name": "Oscar",
+  "age": 33,
+  "segment": "Entrenador independiente con grupo propio",
+  "income": 55000,
+  "behaviour": "Dolido por una lesión o sobrecarga",
+  "behaviour_how": "Ya perdió atletas por lesiones o sobreentrenamiento y quiere control objetivo.",
+  "objection": "Necesito que funcione en el celular, en la cancha o en el muelle",
+  "habit": "coordinas entrenos y avisos en grupos de WhatsApp con padres y atletas"
+ },
+ {
+  "id": "P006",
+  "name": "Sol",
+  "age": 29,
+  "segment": "Entrenador independiente con grupo propio",
+  "income": 34000,
+  "behaviour": "Seguidor de lo que usa otro club",
+  "behaviour_how": "Adopta la herramienta que ve en un club o entrenador al que respeta.",
+  "objection": "Mi club no tiene presupuesto fijo para software",
+  "habit": "tu ingreso anual está en soles peruanos (S/), aunque aparezca con el signo $; piensas y pagas todo en soles"
+ },
+ {
+  "id": "P007",
+  "name": "Rafael",
+  "age": 62,
+  "segment": "Dueño o director de academia deportiva",
+  "income": 145000,
+  "behaviour": "Cobra mensualidades y le duele la morosidad",
+  "behaviour_how": "Su dolor real es cobrar y organizar a los padres, más que analizar datos.",
+  "objection": "Mis atletas no van a registrar sus entrenos todos los días",
+  "habit": "coordinas entrenos y avisos en grupos de WhatsApp con padres y atletas"
+ },
+ {
+  "id": "P008",
+  "name": "Rhys",
+  "age": 28,
+  "segment": "Entrenador independiente con grupo propio",
+  "income": 37000,
+  "behaviour": "Decide con la directiva o los padres",
+  "behaviour_how": "No puede pagar solo; necesita aprobación del comité y precios claros.",
+  "objection": "Necesito que funcione en el celular, en la cancha o en el muelle",
+  "habit": "dependes de que los padres o la directiva aprueben cualquier gasto nuevo"
+ },
+ {
+  "id": "P009",
+  "name": "Tariq",
+  "age": 46,
+  "segment": "Dueño o director de academia deportiva",
+  "income": 91000,
+  "behaviour": "Excel y WhatsApp de toda la vida",
+  "behaviour_how": "Lleva todo en una planilla y grupos de WhatsApp; no ve razón para pagar algo que ya hace gratis.",
+  "objection": "Ya lo hago con Excel y WhatsApp y me funciona",
+  "habit": "tu ingreso anual está en soles peruanos (S/), aunque aparezca con el signo $; piensas y pagas todo en soles"
+ },
+ {
+  "id": "P010",
+  "name": "Cole",
+  "age": 53,
+  "segment": "Dueño o director de academia deportiva",
+  "income": 145000,
+  "behaviour": "Busca lo gratis",
+  "behaviour_how": "Prueba solo apps gratuitas (Spond, planes free) y rara vez paga por software.",
+  "objection": "No cobra en soles ni da factura o boleta electrónica, ¿cómo pago?",
+  "habit": "has visto atletas lesionarse por cargas mal medidas y no tienes forma de comprobarlo"
+ },
+ {
+  "id": "P011",
+  "name": "Dev",
+  "age": 56,
+  "segment": "Directivo de club o federación pequeña",
+  "income": 85000,
+  "behaviour": "Seguidor de lo que usa otro club",
+  "behaviour_how": "Adopta la herramienta que ve en un club o entrenador al que respeta.",
+  "objection": "Ya lo hago con Excel y WhatsApp y me funciona",
+  "habit": "entrenas varias disciplinas distintas: fútbol, vóley, natación, atletismo, vela, remo, tenis"
+ },
+ {
+  "id": "P012",
+  "name": "Jordan",
+  "age": 37,
+  "segment": "Dueño o director de academia deportiva",
+  "income": 84000,
+  "behaviour": "Cobra mensualidades y le duele la morosidad",
+  "behaviour_how": "Su dolor real es cobrar y organizar a los padres, más que analizar datos.",
+  "objection": "Ya lo hago con Excel y WhatsApp y me funciona",
+  "habit": "dependes de que los padres o la directiva aprueben cualquier gasto nuevo"
+ },
+ {
+  "id": "P013",
+  "name": "Kira",
+  "age": 56,
+  "segment": "Dueño o director de academia deportiva",
+  "income": 68000,
+  "behaviour": "Excel y WhatsApp de toda la vida",
+  "behaviour_how": "Lleva todo en una planilla y grupos de WhatsApp; no ve razón para pagar algo que ya hace gratis.",
+  "objection": "Mis atletas no van a registrar sus entrenos todos los días",
+  "habit": "pagas cosas por Yape, Plin o transferencia más que con tarjeta"
+ },
+ {
+  "id": "P014",
+  "name": "Alma",
+  "age": 37,
+  "segment": "Entrenador independiente con grupo propio",
+  "income": 55000,
+  "behaviour": "Excel y WhatsApp de toda la vida",
+  "behaviour_how": "Lleva todo en una planilla y grupos de WhatsApp; no ve razón para pagar algo que ya hace gratis.",
+  "objection": "Es un software nuevo, ¿y si desaparece con mis datos?",
+  "habit": "pagas cosas por Yape, Plin o transferencia más que con tarjeta"
+ },
+ {
+  "id": "P015",
+  "name": "Omar",
+  "age": 48,
+  "segment": "Dueño o director de academia deportiva",
+  "income": 63000,
+  "behaviour": "Busca lo gratis",
+  "behaviour_how": "Prueba solo apps gratuitas (Spond, planes free) y rara vez paga por software.",
+  "objection": "Es un software nuevo, ¿y si desaparece con mis datos?",
+  "habit": "coordinas entrenos y avisos en grupos de WhatsApp con padres y atletas"
+ },
+ {
+  "id": "P016",
+  "name": "Elle",
+  "age": 48,
+  "segment": "Entrenador independiente con grupo propio",
+  "income": 27000,
+  "behaviour": "Dolido por una lesión o sobrecarga",
+  "behaviour_how": "Ya perdió atletas por lesiones o sobreentrenamiento y quiere control objetivo.",
+  "objection": "Ya lo hago con Excel y WhatsApp y me funciona",
+  "habit": "has visto atletas lesionarse por cargas mal medidas y no tienes forma de comprobarlo"
+ },
+ {
+  "id": "P017",
+  "name": "Noor",
+  "age": 44,
+  "segment": "Entrenador independiente con grupo propio",
+  "income": 45000,
+  "behaviour": "Académico y metódico",
+  "behaviour_how": "Estudió ciencias del deporte, conoce RPE y carga, y compara herramientas serias.",
+  "objection": "Necesito que funcione en el celular, en la cancha o en el muelle",
+  "habit": "tu ingreso anual está en soles peruanos (S/), aunque aparezca con el signo $; piensas y pagas todo en soles"
+ },
+ {
+  "id": "P018",
+  "name": "Keisha",
+  "age": 54,
+  "segment": "Dueño o director de academia deportiva",
+  "income": 96000,
+  "behaviour": "Excel y WhatsApp de toda la vida",
+  "behaviour_how": "Lleva todo en una planilla y grupos de WhatsApp; no ve razón para pagar algo que ya hace gratis.",
+  "objection": "Ya lo hago con Excel y WhatsApp y me funciona",
+  "habit": "has visto atletas lesionarse por cargas mal medidas y no tienes forma de comprobarlo"
+ },
+ {
+  "id": "P019",
+  "name": "Malik",
+  "age": 37,
+  "segment": "Entrenador independiente con grupo propio",
+  "income": 48000,
+  "behaviour": "Dolido por una lesión o sobrecarga",
+  "behaviour_how": "Ya perdió atletas por lesiones o sobreentrenamiento y quiere control objetivo.",
+  "objection": "Hay opciones gratis o más baratas (Spond, TeamSnap, apps de academias)",
+  "habit": "entrenas varias disciplinas distintas: fútbol, vóley, natación, atletismo, vela, remo, tenis"
+ },
+ {
+  "id": "P020",
+  "name": "Aisha",
+  "age": 55,
+  "segment": "Directivo de club o federación pequeña",
+  "income": 161000,
+  "behaviour": "Busca lo gratis",
+  "behaviour_how": "Prueba solo apps gratuitas (Spond, planes free) y rara vez paga por software.",
+  "objection": "Mi club no tiene presupuesto fijo para software",
+  "habit": "tu ingreso anual está en soles peruanos (S/), aunque aparezca con el signo $; piensas y pagas todo en soles"
+ }
+]

@@ -1,0 +1,13 @@
+{
+  "id": "P006",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "trust",
+  "reason": "Yo adopto lo que veo usando otro club o entrenador al que respeto, y de Kurku no he visto a nadie. Con mi grupo manejo la carga con WhatsApp y una hoja, y S/ 59 al mes sale de mi bolsillo, no de un presupuesto.",
+  "objection": "No sé si mis atletas van a anotar todos los días y si alguien que respeto ya lo usa; pagar S/ 59 fijos sin esa prueba me parece riesgo.",
+  "would_change_my_mind": "Ver a un club o entrenador conocido usándolo con resultados, o un plan más barato (alrededor de S/ 35) para empezar con mi grupo.",
+  "price_too_cheap": 15,
+  "price_cheap": 30,
+  "price_expensive": 65,
+  "price_too_expensive": 100
+}

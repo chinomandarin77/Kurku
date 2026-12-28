@@ -1,0 +1,96 @@
+{
+ "n": 20,
+ "seed": 191750,
+ "customer": {
+  "business": "Kurku, software de seguimiento de atletas por suscripción para equipos deportivos de cualquier deporte (Perú primero, luego LATAM)",
+  "target": "Dueños y directores que pagan la suscripción: entrenadores independientes, dueños de academias deportivas y directivos de clubes que hacen seguimiento a atletas",
+  "where": "Perú (Lima, Callao y provincias); luego LATAM",
+  "age": [
+   28,
+   62
+  ],
+  "segments": [
+   {
+    "name": "Entrenador independiente con grupo propio",
+    "share": 0.4,
+    "income": [
+     24000,
+     60000
+    ]
+   },
+   {
+    "name": "Dueño o director de academia deportiva",
+    "share": 0.4,
+    "income": [
+     48000,
+     150000
+    ]
+   },
+   {
+    "name": "Directivo de club o federación pequeña",
+    "share": 0.2,
+    "income": [
+     60000,
+     180000
+    ]
+   }
+  ],
+  "behaviours": [
+   {
+    "name": "Excel y WhatsApp de toda la vida",
+    "share": 0.25,
+    "how": "Lleva todo en una planilla y grupos de WhatsApp; no ve razón para pagar algo que ya hace gratis."
+   },
+   {
+    "name": "Busca lo gratis",
+    "share": 0.15,
+    "how": "Prueba solo apps gratuitas (Spond, planes free) y rara vez paga por software."
+   },
+   {
+    "name": "Dolido por una lesión o sobrecarga",
+    "share": 0.12,
+    "how": "Ya perdió atletas por lesiones o sobreentrenamiento y quiere control objetivo."
+   },
+   {
+    "name": "Académico y metódico",
+    "share": 0.12,
+    "how": "Estudió ciencias del deporte, conoce RPE y carga, y compara herramientas serias."
+   },
+   {
+    "name": "Cobra mensualidades y le duele la morosidad",
+    "share": 0.14,
+    "how": "Su dolor real es cobrar y organizar a los padres, más que analizar datos."
+   },
+   {
+    "name": "Decide con la directiva o los padres",
+    "share": 0.12,
+    "how": "No puede pagar solo; necesita aprobación del comité y precios claros."
+   },
+   {
+    "name": "Seguidor de lo que usa otro club",
+    "share": 0.1,
+    "how": "Adopta la herramienta que ve en un club o entrenador al que respeta."
+   }
+  ],
+  "objections": [
+   "Ya lo hago con Excel y WhatsApp y me funciona",
+   "Mis atletas no van a registrar sus entrenos todos los días",
+   "No sé si en mi deporte esto sirve (no es solo vela o fútbol)",
+   "Es un software nuevo, ¿y si desaparece con mis datos?",
+   "Hay opciones gratis o más baratas (Spond, TeamSnap, apps de academias)",
+   "No cobra en soles ni da factura o boleta electrónica, ¿cómo pago?",
+   "Mi club no tiene presupuesto fijo para software",
+   "Necesito que funcione en el celular, en la cancha o en el muelle"
+  ],
+  "habits": [
+   "tu ingreso anual está en soles peruanos (S/), aunque aparezca con el signo $; piensas y pagas todo en soles",
+   "coordinas entrenos y avisos en grupos de WhatsApp con padres y atletas",
+   "llevas asistencia y pagos en una planilla de Excel o Google Sheets",
+   "pagas cosas por Yape, Plin o transferencia más que con tarjeta",
+   "entrenas varias disciplinas distintas: fútbol, vóley, natación, atletismo, vela, remo, tenis",
+   "has visto atletas lesionarse por cargas mal medidas y no tienes forma de comprobarlo",
+   "dependes de que los padres o la directiva aprueben cualquier gasto nuevo"
+  ]
+ },
+ "pitch": "Kurku: software web y celular para que el entrenador sepa cada mañana qué atletas están en riesgo de sobrecarga, en cualquier deporte.\nEl atleta anota en 1 minuto cuánto duró y qué tan duro fue el entreno; Kurku calcula la carga y muestra un semáforo por atleta, más calendario de entrenos y competencias y avisos al equipo.\nPrecio de prueba, en soles al mes: Entrenador S/ 59 (1 equipo, hasta 25 atletas) · Club S/ 149 (hasta 5 equipos, 100 atletas) · Academia S/ 299 (hasta 15 equipos, 300 atletas). Todas las funciones en todos los planes.\nPago mensual, trimestral o anual con descuento; el anual te regala 2 meses.\nPago con tarjeta o transferencia. Primer mes gratis para empezar con tu grupo real.\nLos cuatro precios que te pregunten, respóndelos en soles por mes (S/), para el plan que te correspondería."
+}

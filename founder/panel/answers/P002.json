@@ -2,12 +2,12 @@
   "id": "P002",
   "buys": false,
   "purchases_first_month": 0,
-  "reason_code": "other",
-  "reason": "Yo no puedo pagar esto solo, tengo que llevarlo a la directiva, y ahí lo primero que preguntan es cómo se paga y se factura. Nada aquí dice que den factura o boleta electrónica, y para un club eso es obligatorio. Además mi club tiene muchas disciplinas y no sé si un semáforo de carga sirve igual para vela o remo que para fútbol.",
-  "objection": "¿Cómo pago y me dan factura o boleta electrónica para rendirle cuentas a la directiva? Sin comprobante no puedo ni presentar el gasto al comité.",
-  "would_change_my_mind": "Que confirmen por escrito que emiten factura electrónica en soles, y que me muestren un caso de otro club con varias disciplinas para presentárselo a la directiva.",
-  "price_too_cheap": 40,
+  "reason_code": "habit",
+  "reason": "Suena bien en papel, pero en mi club los chicos no registran nada si no se les obliga, y ademas cualquier gasto nuevo lo tiene que aprobar la directiva. No voy a pedir plata para algo que ningun otro club que respeto usa todavia.",
+  "objection": "Mis atletas no van a registrar todos los días; si solo la mitad registra, el semáforo no sirve y yo quedo mal ante la directiva por haber pagado.",
+  "would_change_my_mind": "Ver que otro club que respeto ya lo usa y que sus atletas sí registran (porcentaje real del equipo), y que la directiva pueda aprobar el gasto sabiendo que hay primer mes gratis con mi grupo.",
+  "price_too_cheap": 35,
   "price_cheap": 90,
-  "price_expensive": 220,
-  "price_too_expensive": 400
+  "price_expensive": 190,
+  "price_too_expensive": 320
 }

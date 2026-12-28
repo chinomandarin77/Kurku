@@ -2,12 +2,12 @@
   "id": "P001",
   "buys": false,
   "purchases_first_month": 0,
-  "reason_code": "habit",
-  "reason": "Ya llevo todo en mi planilla y los grupos de WhatsApp y me funciona gratis; no veo razón para pagar S/ 299 al mes por algo que ya hago. Quizás probaría el mes gratis, pero no me comprometo a pagar.",
-  "objection": "Mis entrenadores y atletas ya usan WhatsApp y Excel; si tengo que hacer que 300 atletas anoten cada día en otra app y además pagar, se me complica y no la usan. Además no sé si sirve igual para vela, natación y vóley, y si funciona en la cancha o en el muelle con mala señal.",
-  "would_change_my_mind": "Verlo funcionando con mis atletas reales en el celular, sin internet fuerte, con un semáforo que de verdad me avise de una lesión que no vi, y que el plan de academia cueste claramente menos de lo que me cuesta una lesión o el tiempo perdido en la planilla.",
+  "reason_code": "need",
+  "reason": "Mi problema es cobrar las mensualidades y la morosidad, no medir la carga de los atletas. Lo que me serviría de verdad, el cobro por Yape y los recordatorios por WhatsApp, todavía no existe.",
+  "objection": "No me resuelve lo que me duele. Además ya llevo asistencia y pagos en mi Excel, y tendría que hacer que entrenadores y atletas registren cada entreno, y tengo que consultarlo con la directiva o los padres.",
+  "would_change_my_mind": "Que el cobro de mensualidades por Yape/Plin y los recordatorios por WhatsApp ya funcionaran y que reemplazaran mi planilla de pagos y asistencia.",
   "price_too_cheap": 80,
   "price_cheap": 150,
-  "price_expensive": 350,
-  "price_too_expensive": 600
+  "price_expensive": 300,
+  "price_too_expensive": 450
 }

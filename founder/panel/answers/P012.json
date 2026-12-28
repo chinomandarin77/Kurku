@@ -1,13 +1,13 @@
 {
   "id": "P012",
-  "buys": false,
-  "purchases_first_month": 0,
-  "reason_code": "need",
-  "reason": "Mi problema es cobrar las mensualidades y la morosidad de los padres, no analizar la carga de entreno. Con Excel y WhatsApp ya me las arreglo y esto no me ayuda a cobrar.",
-  "objection": "No resuelve lo que me duele, que es cobrar y organizar a los padres. Y para meter un gasto nuevo tengo que justificarlo ante los padres o la directiva.",
-  "would_change_my_mind": "Que incluyera cobro de mensualidades, recordatorios de pago a los padres y control de morosos, y que un padre o la directiva pudiera ver el beneficio sin pedirme explicaciones.",
-  "price_too_cheap": 80,
-  "price_cheap": 150,
-  "price_expensive": 300,
-  "price_too_expensive": 500
+  "buys": true,
+  "purchases_first_month": 1,
+  "reason_code": "quality",
+  "reason": "Que la fórmula de carga esté a la vista me importa: si es sRPE por duración puedo auditarla y no es una caja negra. Con el primer mes gratis y mi grupo real lo pruebo, y si mis atletas registran de verdad, me quedo con el plan Entrenador.",
+  "objection": "No sé si sirve en mi deporte: llevo fútbol, vóley, natación, vela, remo y tenis, y una sola fórmula de carga con RPE no es lo mismo en un deporte de resistencia que en uno técnico. Además, si los atletas no registran, el semáforo no vale nada.",
+  "would_change_my_mind": "Ver cómo se calcula la carga y poder ajustarla por deporte o por tipo de sesión, y probar un mes con mi grupo real sin tarjeta.",
+  "price_too_cheap": 15,
+  "price_cheap": 35,
+  "price_expensive": 80,
+  "price_too_expensive": 130
 }

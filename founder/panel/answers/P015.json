@@ -3,11 +3,11 @@
   "buys": false,
   "purchases_first_month": 0,
   "reason_code": "trust",
-  "reason": "Yo manejo todo con WhatsApp y apps gratis, y rara vez pago por software. Un software nuevo que cobra S/ 149 al mes y que no conozco no lo voy a pagar sin saber que va a seguir existiendo.",
-  "objection": "Es un software nuevo, ¿y si desaparece con mis datos? Ya tengo mis grupos de WhatsApp y Spond gratis, no veo por qué pagar.",
-  "would_change_my_mind": "Una versión gratis que pueda usar de verdad con mis atletas, y que otra academia que yo conozca me confirme que lleva meses usándolo sin perder datos.",
-  "price_too_cheap": 20,
-  "price_cheap": 50,
-  "price_expensive": 100,
-  "price_too_expensive": 150
+  "reason": "Llevo todo en Excel y funciona; no voy a cambiar nada porque lo vi en un anuncio. Si otro club que respeto ya lo usara, lo miraria, pero asi no es una decision mia sola.",
+  "objection": "No conozco a ningun club que lo use y tengo que consultarlo con la directiva y los padres. Ademas lo que me duele es cobrar las mensualidades, y eso todavia no esta disponible.",
+  "would_change_my_mind": "Que un club conocido de mi liga ya lo use y me deje ver como les va, y que el cobro por Yape con recordatorios por WhatsApp ya funcione.",
+  "price_too_cheap": 40,
+  "price_cheap": 90,
+  "price_expensive": 200,
+  "price_too_expensive": 320
 }

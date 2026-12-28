@@ -1,0 +1,13 @@
+{
+  "id": "P009",
+  "buys": false,
+  "purchases_first_month": 0,
+  "reason_code": "habit",
+  "reason": "Ya llevo todo en mi planilla de Excel y mis grupos de WhatsApp, y me funciona gratis. No veo por qué pagar soles cada mes por algo que ya resuelvo.",
+  "objection": "Tendría que convencer a mis atletas y entrenadores de usar otra app, y a mí ya me funciona lo que tengo. Ni siquiera sé si un semáforo me dice algo que yo no vea con mis ojos en la cancha.",
+  "would_change_my_mind": "Que me lo dejen probando con mi grupo real y vea que ahorra tiempo de verdad, con precio de plan Club alrededor de S/ 80 al mes y que los atletas lo usen sin que yo los persiga.",
+  "price_too_cheap": 30,
+  "price_cheap": 60,
+  "price_expensive": 110,
+  "price_too_expensive": 180
+}

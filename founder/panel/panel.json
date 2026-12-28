@@ -1,9 +1,9 @@
 {
  "n": 20,
- "seed": 191750,
+ "seed": 414620,
  "customer": {
-  "business": "Kurku, software de seguimiento de atletas por suscripción para equipos deportivos de cualquier deporte (Perú primero, luego LATAM)",
-  "target": "Dueños y directores que pagan la suscripción: entrenadores independientes, dueños de academias deportivas y directivos de clubes que hacen seguimiento a atletas",
+  "business": "Kurku, software de carga de entrenamiento y seguimiento de atletas, para equipos de cualquier deporte (Perú primero, luego LATAM)",
+  "target": "Dueños, directores y entrenadores que pagan la suscripción: entrenadores independientes, academias y escuelas deportivas, gimnasios y estudios con atletas de rendimiento, clubes y colegios o federaciones pequeñas",
   "where": "Perú (Lima, Callao y provincias); luego LATAM",
   "age": [
    28,
@@ -11,27 +11,43 @@
   ],
   "segments": [
    {
-    "name": "Entrenador independiente con grupo propio",
-    "share": 0.4,
+    "name": "Entrenador independiente o personal con grupo propio",
+    "share": 0.2,
     "income": [
      24000,
      60000
     ]
    },
    {
-    "name": "Dueño o director de academia deportiva",
-    "share": 0.4,
+    "name": "Dueño o director de academia o escuela deportiva",
+    "share": 0.3,
     "income": [
      48000,
      150000
     ]
    },
    {
-    "name": "Directivo de club o federación pequeña",
+    "name": "Dueño o gerente de gimnasio, box o estudio con atletas de rendimiento",
+    "share": 0.2,
+    "income": [
+     48000,
+     160000
+    ]
+   },
+   {
+    "name": "Directivo de club",
     "share": 0.2,
     "income": [
      60000,
      180000
+    ]
+   },
+   {
+    "name": "Coordinador deportivo de colegio, federación o selección",
+    "share": 0.1,
+    "income": [
+     42000,
+     120000
     ]
    }
   ],
@@ -74,13 +90,13 @@
   ],
   "objections": [
    "Ya lo hago con Excel y WhatsApp y me funciona",
-   "Mis atletas no van a registrar sus entrenos todos los días",
-   "No sé si en mi deporte esto sirve (no es solo vela o fútbol)",
-   "Es un software nuevo, ¿y si desaparece con mis datos?",
-   "Hay opciones gratis o más baratas (Spond, TeamSnap, apps de academias)",
-   "No cobra en soles ni da factura o boleta electrónica, ¿cómo pago?",
-   "Mi club no tiene presupuesto fijo para software",
-   "Necesito que funcione en el celular, en la cancha o en el muelle"
+   "Mis atletas no van a registrar todos los días",
+   "Mi problema es cobrar las mensualidades, no medir carga",
+   "Hay opciones gratis o más baratas (Spond, TeamSnap, Training Feel)",
+   "Necesito factura o boleta electrónica en soles y pagar por Yape",
+   "No conozco a nadie que lo use; ¿y si desaparece con mis datos?",
+   "No sé si sirve en mi deporte",
+   "Tengo que consultarlo con la directiva o los padres"
   ],
   "habits": [
    "tu ingreso anual está en soles peruanos (S/), aunque aparezca con el signo $; piensas y pagas todo en soles",
@@ -92,5 +108,5 @@
    "dependes de que los padres o la directiva aprueben cualquier gasto nuevo"
   ]
  },
- "pitch": "Kurku: software web y celular para que el entrenador sepa cada mañana qué atletas están en riesgo de sobrecarga, en cualquier deporte.\nEl atleta anota en 1 minuto cuánto duró y qué tan duro fue el entreno; Kurku calcula la carga y muestra un semáforo por atleta, más calendario de entrenos y competencias y avisos al equipo.\nPrecio de prueba, en soles al mes: Entrenador S/ 59 (1 equipo, hasta 25 atletas) · Club S/ 149 (hasta 5 equipos, 100 atletas) · Academia S/ 299 (hasta 15 equipos, 300 atletas). Todas las funciones en todos los planes.\nPago mensual, trimestral o anual con descuento; el anual te regala 2 meses.\nPago con tarjeta o transferencia. Primer mes gratis para empezar con tu grupo real.\nLos cuatro precios que te pregunten, respóndelos en soles por mes (S/), para el plan que te correspondería."
+ "pitch": "Kurku: el entrenador sabe cada mañana qué atletas están en riesgo de sobrecarga, en cualquier deporte, y quién no ha registrado su entreno.\nEl atleta registra su entreno en 10 segundos desde el celular (instalable, sin tienda de apps): cuánto duró y qué tan duro fue. Kurku calcula la carga con la fórmula a la vista, muestra un semáforo por atleta y el porcentaje del equipo que registró esta semana, más calendario, salud, lesiones, rutinas y avisos al equipo. Puedes exportar tus datos cuando quieras.\nPrecio de prueba, en soles al mes: Entrenador S/ 59 (1 equipo, hasta 25 atletas) · Club S/ 149 (hasta 5 equipos, 100 atletas) · Academia S/ 299 (hasta 15 equipos, 300 atletas). Todas las funciones en todos los planes. Mensual, trimestral o anual (el anual regala 2 meses).\nPrimer mes gratis con tu grupo real.\nEn preparación, junto con Wasu (plataforma de reservas y cobros para gimnasios, clubes y academias): cobro de mensualidades por Yape, Plin o transferencia y recordatorios por WhatsApp, con la plantilla sincronizada. Aún no está disponible.\nLos cuatro precios que te pregunten, respóndelos en soles por mes (S/), para el plan que te correspondería."
 }
