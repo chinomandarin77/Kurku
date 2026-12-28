@@ -6,6 +6,8 @@ import WelcomeModal from "../WelcomeModal";
 import { Card, CardHeader, Empty } from "../ui";
 import { getTodayCheckinStatus } from "../today";
 import ViewAllToggle from "./ViewAllToggle";
+import QuickLog from "./QuickLog";
+import { todayLima, daysAgoLima } from "@/lib/dates";
 
 type Load = {
   athlete_id: string;
@@ -32,14 +34,16 @@ export default async function Dashboard({
     return <AthleteHome supabase={supabase} user={user} profile={profile!} welcome={welcome === "1"} />;
   }
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayLima();
   const [
     { data: loads },
+    { data: recent },
     { data: events },
     { data: painToday },
     { data: activeInjuries },
   ] = await Promise.all([
     supabase.from("v_athlete_load").select("*").order("full_name"),
+    supabase.from("training_sessions").select("athlete_id").gte("session_date", daysAgoLima(6)),
     supabase
       .from("events")
       .select("id, title, kind, starts_at, location")
@@ -54,11 +58,20 @@ export default async function Dashboard({
   ]);
 
   type PainRow = { muscle_pain: Record<string, number> | null; athletes: { full_name: string } | null };
+  // Adherencia: cuántas sesiones registró cada atleta en los últimos 7 días.
+  const logged = new Map<string, number>();
+  for (const r of (recent as { athlete_id: string }[] | null) ?? [])
+    logged.set(r.athlete_id, (logged.get(r.athlete_id) ?? 0) + 1);
+
   const alerts: string[] = [];
+  const silent: string[] = [];
   for (const l of (loads as Load[] | null) ?? []) {
     const r = l.chronic > 0 ? l.acute / l.chronic : 0;
     if (r > 1.5) alerts.push(`${l.full_name}: sobrecarga (ACWR ${r.toFixed(2)})`);
+    if (!logged.get(l.athlete_id)) silent.push(l.full_name);
   }
+  const total = (loads as Load[] | null)?.length ?? 0;
+  const adherence = total ? Math.round(((total - silent.length) / total) * 100) : 0;
   for (const p of (painToday as unknown as PainRow[] | null) ?? []) {
     const worst = Math.max(0, ...Object.values(p.muscle_pain ?? {}));
     if (worst >= 3) alerts.push(`${p.athletes?.full_name ?? "—"}: dolor fuerte reportado hoy`);
@@ -69,7 +82,7 @@ export default async function Dashboard({
 
   return (
     <div className="space-y-6">
-      <PageHead eyebrow="Flota · ILCA" title="Panel" />
+      <PageHead eyebrow="Equipo" title="Panel" />
 
       {alerts.length > 0 && (
         <Card className="border-bad/30 bg-bad-soft">
@@ -95,6 +108,7 @@ export default async function Dashboard({
                 <th className="font-medium">Agudo</th>
                 <th className="font-medium">Crónico</th>
                 <th className="font-medium">ACWR</th>
+                <th className="font-medium">Reg. 7d</th>
               </tr>
             </thead>
             <tbody>
@@ -112,12 +126,15 @@ export default async function Dashboard({
                     <td className={`${mono.className} tabular-nums font-semibold ${acwrColor(acwr)}`}>
                       {acwr ? acwr.toFixed(2) : "—"}
                     </td>
+                    <td className={`${mono.className} tabular-nums ${logged.get(l.athlete_id) ? "text-ink-2" : "text-warn-text"}`}>
+                      {logged.get(l.athlete_id) ?? 0}
+                    </td>
                   </tr>
                 );
               })}
               {!loads?.length && (
                 <tr>
-                  <td colSpan={4} className="py-3 text-ink-3">
+                  <td colSpan={5} className="py-3 text-ink-3">
                     Sin datos todavía.
                   </td>
                 </tr>
@@ -128,6 +145,24 @@ export default async function Dashboard({
         <p className="mt-3 text-xs text-ink-3">
           Verde 0.8–1.5 · Rojo &gt;1.5 sobrecarga · Ámbar &lt;0.8 poca carga
         </p>
+        {total > 0 && (
+          <p className="mt-2 text-sm text-ink-2">
+            Registro de la semana: <strong>{adherence}%</strong> del equipo
+            {silent.length > 0 && (
+              <span className="text-warn-text"> · sin registros: {silent.join(", ")}</span>
+            )}
+            . El semáforo solo es tan bueno como los datos que entran.
+          </p>
+        )}
+        <details className="mt-3 text-sm text-ink-2">
+          <summary className="cursor-pointer font-medium text-brand-text">¿Cómo se calcula?</summary>
+          <ul className="mt-2 list-disc space-y-1 pl-5">
+            <li>Carga de una sesión = minutos × esfuerzo percibido (RPE 1–10).</li>
+            <li>Agudo = carga diaria promedio de los últimos 7 días; crónico = de los últimos 28.</li>
+            <li>ACWR = agudo ÷ crónico. Entre 0,8 y 1,5 es la zona segura; sobre 1,5 sube el riesgo de sobrecarga.</li>
+            <li>Con menos de 4 semanas de datos el crónico aún es bajo y el ratio puede exagerar.</li>
+          </ul>
+        </details>
       </Card>
 
       <Card>
@@ -192,7 +227,7 @@ async function AthleteHome({
   monday.setDate(monday.getDate() - dow);
   const weekStart = monday.toISOString().slice(0, 10);
 
-  const [checkin, { data: routine }, { data: checkRow }, { data: nextEvents }] = await Promise.all([
+  const [checkin, { data: routine }, { data: checkRow }, { data: nextEvents }, { count: loggedToday }] = await Promise.all([
     getTodayCheckinStatus(supabase, profile),
     myAthleteId
       ? supabase.from("routines").select("title, days").eq("athlete_id", myAthleteId).maybeSingle()
@@ -212,6 +247,13 @@ async function AthleteHome({
       .gte("starts_at", new Date().toISOString())
       .order("starts_at")
       .limit(5),
+    myAthleteId
+      ? supabase
+          .from("training_sessions")
+          .select("id", { count: "exact", head: true })
+          .eq("athlete_id", myAthleteId)
+          .eq("session_date", todayLima())
+      : Promise.resolve({ count: 0 }),
   ]);
 
   type RoutineDay = {
@@ -257,6 +299,8 @@ async function AthleteHome({
         <BigTile href="/calendario" emoji="📅" title="Mi calendario" subtitle={calSub} />
         <BigTile href="/salud" emoji="❤️" title="Mi salud" subtitle={saludSub} highlight={myAthleteId ? !checkin.done : false} />
       </div>
+
+      {myAthleteId && <QuickLog loggedToday={loggedToday ?? 0} />}
 
       <ViewAllToggle />
     </div>

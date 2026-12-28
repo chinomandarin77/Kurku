@@ -63,11 +63,18 @@ export default async function EntrenamientosPage() {
             <Input name="minutes" type="number" placeholder="min" />
             <Input name="distance_m" type="number" placeholder="metros" />
             <Input name="rpe" type="number" min={1} max={10} placeholder="RPE 1-10" />
-            <Input name="tacks" type="number" placeholder="viradas" />
-            <Input name="gybes" type="number" placeholder="trasluchadas" />
             <Button type="submit" variant="primary" size="sm">
               Guardar
             </Button>
+            <details className="col-span-2 sm:col-span-4">
+              <summary className="cursor-pointer text-xs text-ink-3">
+                Campos opcionales de vela
+              </summary>
+              <div className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <Input name="tacks" type="number" placeholder="viradas" />
+                <Input name="gybes" type="number" placeholder="trasluchadas" />
+              </div>
+            </details>
           </form>
           <p className="mt-3 text-xs text-ink-3">
             Importar GPX / FIT / TCX de relojes e instrumentos: siguiente fase.

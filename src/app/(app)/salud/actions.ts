@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
+import { todayLima } from "@/lib/dates";
 
 export async function saveCheckin(data: {
   athlete_id: string;
@@ -15,7 +16,7 @@ export async function saveCheckin(data: {
   const { supabase, profile } = await requireUser();
   if (!profile?.team_id) throw new Error("Sin equipo.");
 
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayLima();
   const { error } = await supabase.from("health_checkins").upsert(
     {
       team_id: profile.team_id,
