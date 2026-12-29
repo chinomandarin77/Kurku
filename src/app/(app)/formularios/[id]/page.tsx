@@ -13,7 +13,7 @@ export default async function EditFormPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ plantilla?: string }>;
+  searchParams: Promise<{ plantilla?: string; atleta?: string }>;
 }) {
   const { id } = await params;
   const sp = await searchParams;
@@ -37,9 +37,12 @@ export default async function EditFormPage({
     athlete_ids: (membersRes.data ?? []).filter((m) => m.group_id === g.id).map((m) => m.athlete_id as string),
   }));
 
+  // llega desde el plan físico: queda asignado a ese deportista
+  const target = isNew ? (athletes ?? []).find((a) => a.id === sp.atleta) : undefined;
+
   const base = formRes.data ?? {
     ...(sp.plantilla ? FORM_TEMPLATE : { title: "", description: null, questions: [{ id: "q1", type: "scale" as const, label: "", min: 1, max: 5, required: true }] }),
-    assign_all: true,
+    assign_all: !target,
     weekdays: [0, 1, 2, 3, 4, 5, 6],
     active: true,
   };
@@ -49,7 +52,8 @@ export default async function EditFormPage({
       <PageHead eyebrow="Formularios" title={isNew ? "Nuevo formulario" : "Editar formulario"} />
       <FormBuilder
         form={{ ...base, id: isNew ? null : id }}
-        assignedIds={(asgRes.data ?? []).map((a) => a.athlete_id as string)}
+        assignedIds={target ? [target.id] : (asgRes.data ?? []).map((a) => a.athlete_id as string)}
+        backTo={target?.id}
         athletes={athletes ?? []}
         groups={groups}
       />

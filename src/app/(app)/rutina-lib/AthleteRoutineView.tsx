@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useState, useTransition } from "react";
-import { dateInWeek, fmtDay, fmtRest, fmtSetsReps, hasPlan, nameKey, repsNumber, shiftYmd, weekLabel } from "@/lib/plan";
+import type { Answers, Form } from "@/lib/forms";
+import { checkIndex, dateInWeek, dayCheckIndexes, dayLabel, daySessions, fmtDay, fmtRest, fmtSetsReps, hasPlan, nameKey, repsNumber, sessionLabel, shiftYmd, weekLabel } from "@/lib/plan";
+import FillForm from "../formularios/FillForm";
 import { rajdhani } from "../fonts";
 import { Card, Button } from "../ui";
 import { toggleCheck, clearChecks, logWeight, deleteLog, completeSession } from "./actions";
@@ -18,7 +20,7 @@ export default function AthleteRoutineView({
   week,
   thisWeek,
   today,
-  pendingForms,
+  todayForms,
   initialDay,
   title,
   subtitle,
@@ -31,8 +33,8 @@ export default function AthleteRoutineView({
   week: string;
   thisWeek: string;
   today: string;
-  /** formularios del coach sin responder hoy */
-  pendingForms: number;
+  /** formularios del coach que tocan hoy */
+  todayForms: { form: Form; answers: Answers | null }[];
   /** día abierto al entrar (llega desde el calendario) */
   initialDay?: number;
   title: string;
@@ -51,9 +53,11 @@ export default function AthleteRoutineView({
   const [kg, setKg] = useState("");
   const [reps, setReps] = useState("");
   const [pending, startTransition] = useTransition();
-  const [sessionMsg, setSessionMsg] = useState<string | null>(null);
+  const [sessionMsg, setSessionMsg] = useState<number | null>(null); // sesión recién terminada
 
   const day = days[String(current)];
+  const sessions = daySessions(day);
+  const pendingForms = todayForms.filter((f) => !f.answers).length;
   const doneIdx = checks[current] ?? [];
 
   function toggle(i: number) {
@@ -62,9 +66,10 @@ export default function AthleteRoutineView({
     startTransition(() => toggleCheck(week, current, i));
   }
 
-  function resetDay() {
-    setChecks((prev) => ({ ...prev, [current]: [] }));
-    startTransition(() => clearChecks(week, current));
+  function resetSession(sn: number) {
+    const from = checkIndex(sn, 0);
+    setChecks((prev) => ({ ...prev, [current]: (prev[current] ?? []).filter((i) => i < from || i >= from + 100) }));
+    startTransition(() => clearChecks(week, current, sn));
   }
 
   function openLogFor(i: number, ex: Exercise) {
@@ -96,19 +101,13 @@ export default function AthleteRoutineView({
     if (!id.startsWith("tmp-")) startTransition(() => deleteLog(id));
   }
 
-  function finishSession() {
-    if (!day || day.kind !== "gym" || !allDone) return;
+  function finishSession(sn: number) {
     startTransition(async () => {
-      await completeSession(day.title);
-      setSessionMsg("¡Avisado! Tu coach ya lo sabe.");
+      await completeSession(sessionLabel(sessions[sn]));
+      setSessionMsg(sn);
       setTimeout(() => setSessionMsg(null), 4000);
     });
   }
-
-  const total = day?.exercises?.length ?? 0;
-  const doneCount = doneIdx.filter((i) => i < total).length;
-  const allDone = total > 0 && doneCount === total;
-  const progress = total ? (doneCount / total) * 100 : 0;
 
   return (
     <div>
@@ -121,7 +120,7 @@ export default function AthleteRoutineView({
 
       {pendingForms > 0 && (
         <Link
-          href="/formularios"
+          href={isThisWeek ? "#formularios" : "/formularios"}
           className="mt-4 flex items-center justify-between gap-3 rounded-[14px] border border-brand/40 bg-brand-soft px-5 py-4 transition hover:border-brand"
         >
           <span>
@@ -166,8 +165,9 @@ export default function AthleteRoutineView({
           {WEEK_ORDER.map((n) => {
             const d = days[String(n)];
             const date = dateInWeek(week, n);
-            const n_ex = d?.kind === "gym" ? (d.exercises?.length ?? 0) : 0;
-            const n_done = (checks[n] ?? []).filter((i) => i < n_ex).length;
+            const idx = dayCheckIndexes(d);
+            const n_ex = idx.length;
+            const n_done = idx.filter((i) => checks[n]?.includes(i)).length;
             return (
               <li key={n}>
                 <button
@@ -185,10 +185,10 @@ export default function AthleteRoutineView({
                     </span>
                     {n_ex > 0 && <span className={`text-xs ${n_done === n_ex ? "text-ok-text" : "text-ink-3"}`}>{n_done}/{n_ex}</span>}
                   </span>
-                  <span className={`block font-semibold ${!d || d.kind === "rest" ? "text-ink-3" : "text-ink"}`}>{d?.title || "Sin plan"}</span>
+                  <span className={`block font-semibold ${!d || d.kind === "rest" ? "text-ink-3" : "text-ink"}`}>{d ? dayLabel(d) : "Sin plan"}</span>
                   {n_ex > 0 && (
                     <span className="mt-1 block text-sm text-ink-2">
-                      {d!.exercises!.map((e) => [e.name, fmtSetsReps(e)].filter(Boolean).join(" ")).join(" · ")}
+                      {daySessions(d).flatMap((x) => (x.kind === "gym" ? (x.exercises ?? []) : [])).map((e) => [e.name, fmtSetsReps(e)].filter(Boolean).join(" ")).join(" · ")}
                     </span>
                   )}
                 </button>
@@ -203,7 +203,7 @@ export default function AthleteRoutineView({
       <div className="mt-4 grid grid-cols-7 gap-1.5">
         {WEEK_ORDER.map((n) => {
           const d = days[String(n)];
-          const label = d ? (d.kind === "gym" ? d.title || "Gym" : d.kind === "rest" ? "Libre" : d.title) : "—";
+          const label = !d ? "—" : d.kind === "rest" ? "Libre" : dayLabel(d);
           return (
             <button
               key={n}
@@ -238,23 +238,33 @@ export default function AthleteRoutineView({
         </Card>
       )}
 
-      {day && day.kind !== "gym" && (
-        <Card className="mt-5">
-          <h2 className={`${rajdhani.className} text-2xl font-bold text-ink`}>{day.title}</h2>
-          {day.notes && <p className="mt-1.5 text-sm text-ink-2">{day.notes}</p>}
-        </Card>
-      )}
-
-      {day && day.kind === "gym" && (
-        <Card className="mt-5">
-          <h2 className={`${rajdhani.className} text-2xl font-bold text-ink`}>{day.title}</h2>
+      {sessions.map((day, sn) => {
+        const number = sessions.length > 1 && <p className="text-xs font-medium text-ink-3">Sesión {sn + 1}</p>;
+        if (day.kind !== "gym") {
+          return (
+            <Card key={sn} className="mt-5">
+              {number}
+              <h2 className={`${rajdhani.className} text-2xl font-bold text-ink`}>{sessionLabel(day)}</h2>
+              {day.notes && <p className="mt-1.5 text-sm text-ink-2">{day.notes}</p>}
+            </Card>
+          );
+        }
+        const total = day.exercises?.length ?? 0;
+        const doneCount = (day.exercises ?? []).filter((_, n) => doneIdx.includes(checkIndex(sn, n))).length;
+        const allDone = total > 0 && doneCount === total;
+        const progress = total ? (doneCount / total) * 100 : 0;
+        return (
+        <Card key={sn} className="mt-5">
+            {number}
+          <h2 className={`${rajdhani.className} text-2xl font-bold text-ink`}>{sessionLabel(day)}</h2>
           {day.focus && <p className="mt-1 text-sm text-ink-2">{day.focus}</p>}
           <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-sunken">
             <div className="h-full rounded-full bg-brand-strong transition-all" style={{ width: `${progress}%` }} />
           </div>
 
           <ol className="mt-4 divide-y divide-line">
-            {(day.exercises ?? []).map((ex, i) => {
+            {(day.exercises ?? []).map((ex, n) => {
+              const i = checkIndex(sn, n);
               const isDone = doneIdx.includes(i);
               const key = nameKey(ex.name);
               const hist = logs[key] ?? [];
@@ -273,7 +283,7 @@ export default function AthleteRoutineView({
                         isDone ? "border-ok-text bg-ok-text text-white" : "border-line-strong text-ink-3"
                       }`}
                     >
-                      {isDone ? "✓" : i + 1}
+                      {isDone ? "✓" : n + 1}
                     </button>
                     <div className="min-w-0">
                       <p className={`text-sm font-semibold ${isDone ? "text-ink-3 line-through" : "text-ink"}`}>
@@ -371,7 +381,7 @@ export default function AthleteRoutineView({
           </ol>
 
           <div className="mt-5 flex flex-wrap items-center gap-3">
-            <Button variant="primary" onClick={finishSession} disabled={pending || !allDone}>
+            <Button variant="primary" onClick={() => finishSession(sn)} disabled={pending || !allDone}>
               Terminé la sesión
             </Button>
             {!allDone && total > 0 && (
@@ -379,17 +389,27 @@ export default function AthleteRoutineView({
                 Marca todos los ejercicios para terminar ({doneCount}/{total})
               </span>
             )}
-            {doneIdx.length > 0 && (
-              <button type="button" onClick={resetDay} className="text-sm text-ink-3 underline hover:text-ink">
+            {doneCount > 0 && (
+              <button type="button" onClick={() => resetSession(sn)} className="text-sm text-ink-3 underline hover:text-ink">
                 Desmarcar todo
               </button>
             )}
-            {sessionMsg && <span className="text-xs font-medium text-ok-text">{sessionMsg}</span>}
+            {sessionMsg === sn && <span className="text-xs font-medium text-ok-text">¡Avisado! Tu coach ya lo sabe.</span>}
           </div>
         </Card>
-      )}
+        );
+      })}
 
       </>
+      )}
+
+      {isThisWeek && todayForms.length > 0 && (
+        <section id="formularios" className="mt-8 scroll-mt-20 space-y-3">
+          <h2 className={`${rajdhani.className} text-xl font-bold text-ink`}>Formularios de hoy</h2>
+          {todayForms.map((f) => (
+            <FillForm key={f.form.id} form={f.form} existing={f.answers} />
+          ))}
+        </section>
       )}
 
       {info.length > 0 && (

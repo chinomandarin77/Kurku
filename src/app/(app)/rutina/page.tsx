@@ -8,7 +8,7 @@ import { Card, Empty, LinkButton } from "../ui";
 import AthleteRoutineView from "../rutina-lib/AthleteRoutineView";
 import { loadWeeks } from "../rutina-lib/data";
 import type { LogEntry } from "../rutina-lib/types";
-import { countPendingForms } from "../today";
+import { loadTodayForms } from "../today";
 
 export default async function RutinaPage({ searchParams }: { searchParams: Promise<{ semana?: string; dia?: string }> }) {
   const { supabase, user, profile } = await requireUser();
@@ -67,7 +67,7 @@ export default async function RutinaPage({ searchParams }: { searchParams: Promi
   const thisWeek = weekStart();
   const { semana, dia } = await searchParams;
   const ws = parseWeek(semana) ?? thisWeek;
-  const [plan, { data: checkRows }, { data: logRows }, pendingForms] = await Promise.all([
+  const [plan, { data: checkRows }, { data: logRows }, todayForms] = await Promise.all([
     loadWeeks(supabase, athlete.id, [ws]),
     supabase.from("routine_checks").select("weekday, done_indexes").eq("athlete_id", athlete.id).eq("week_start", ws),
     supabase
@@ -76,7 +76,7 @@ export default async function RutinaPage({ searchParams }: { searchParams: Promi
       .eq("athlete_id", athlete.id)
       .order("logged_at", { ascending: false })
       .limit(500),
-    countPendingForms(supabase, athlete.id),
+    loadTodayForms(supabase, athlete.id),
   ]);
 
   const initialChecks: Record<number, number[]> = {};
@@ -97,7 +97,7 @@ export default async function RutinaPage({ searchParams }: { searchParams: Promi
       week={ws}
       thisWeek={thisWeek}
       today={todayYmd()}
-      pendingForms={pendingForms}
+      todayForms={todayForms}
       title={plan.base?.title ?? "Plan físico"}
       subtitle={plan.base?.subtitle ?? null}
       days={plan.daysFor(ws)}

@@ -1,3 +1,4 @@
+import { dayLabel } from "@/lib/plan";
 import { localNow } from "@/lib/date";
 import Link from "next/link";
 import CalendarMonth, { type RoutineDayChip } from "../../../../calendario/CalendarMonth";
@@ -84,7 +85,7 @@ export default async function AthleteCalendarPage({
     const d = plan.daysFor(ws)[String(wd)];
     if (!d || d.kind === "rest") return;
     routineByDate[day.key] = {
-      label: d.title || (d.kind === "gym" ? "Gym" : "Actividad"),
+      label: dayLabel(d),
       href: `${athleteHref(teamId, athleteId, "rutina")}?semana=${ws}&dia=${wd}`,
     };
   });

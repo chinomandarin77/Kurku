@@ -29,7 +29,7 @@ export default async function EditRoutinePage({
   if (!athlete) notFound();
 
   const week = semana === "tipo" ? null : (parseWeek(semana) ?? weekStart());
-  const data = await loadPlanEditor(supabase, { athleteId, teamId: profile.team_id, week });
+  const data = await loadPlanEditor(supabase, { athleteId, teamId: profile.team_id, week, profile });
   if (!can(profile, "plan", "edit")) return <PlanReadOnly data={data} athleteName={athlete.full_name} path={`/rutina/${athleteId}`} />;
   return <RoutineEditor key={`${athleteId}-${week}`} data={data} athleteName={athlete.full_name} path={`/rutina/${athleteId}`} />;
 }

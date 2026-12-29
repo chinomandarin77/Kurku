@@ -10,7 +10,7 @@ import DayView from "./DayView";
 import AthleteFilter from "./AthleteFilter";
 import NewEventButton from "./NewEventButton";
 import { loadWeeks } from "../rutina-lib/data";
-import { hasPlan, mondayOf as mondayYmd } from "@/lib/plan";
+import { dayLabel, hasPlan, mondayOf as mondayYmd } from "@/lib/plan";
 import type { RoutineDayChip } from "./CalendarMonth";
 import type { EventLite, EventTemplate } from "./EventDialog";
 import { deleteTemplate } from "./actions";
@@ -178,7 +178,7 @@ export default async function CalendarioPage({
       const day = plan.daysFor(ws)[String(wd)];
       if (!day || day.kind === "rest" || !hasPlan({ x: day })) continue;
       routineByDate[d.key] = {
-        label: day.title || (day.kind === "gym" ? "Gym" : "Actividad"),
+        label: dayLabel(day),
         href: staff ? `/equipos/${profile!.team_id}/${planAthlete}/rutina?semana=${ws}&dia=${wd}` : `/rutina?semana=${ws}&dia=${wd}`,
       };
     }

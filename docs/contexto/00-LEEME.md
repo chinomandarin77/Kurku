@@ -116,3 +116,10 @@ Depende de Vicente:
 - Una tabla nueva con datos del equipo necesita su política `sa_*` y su área en `src/lib/staff-access.ts`.
 - Las lesiones son del área de salud aunque estén en el calendario. El resumen con IA pide ver calendario y salud.
 - No incluido: limitar a alguien a ciertos deportistas o grupos. Nombre, peso, fecha de nacimiento y notas de la ficha los puede leer todo el equipo (viene de antes).
+
+## Sesiones por día y formularios en el plan (29 dic 2026)
+
+- Un día del plan físico puede tener hasta 6 sesiones. Sin migración: la primera es el propio día y las demás van en `more` (usar siempre `daySessions` / `toDay` de `src/lib/plan.ts`). Los ejercicios marcados de la sesión 2 se guardan como 100, 101…; los de la 3, como 200… (`checkIndex`).
+- Los formularios se añaden abajo en el editor del plan (`PlanForms.tsx`): usa `form_assignments`, así que las respuestas salen en Formularios y en la ficha. El deportista los responde al final de su plan.
+- Portada: Renzo prefiere el formato de recuadros con íconos y textos cortos. No volver a rehacerla entera sin preguntarle.
+- **Estado y siguientes pasos: `docs/ESTADO.md`.** Lo lee su recordatorio mensual; mantenerlo al día.

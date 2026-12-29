@@ -22,7 +22,7 @@ export default async function AthleteRoutinePage({
   const [{ supabase, profile }, athlete] = await Promise.all([staffContext(), getAthlete(teamId, athleteId)]);
   requireArea(profile, "plan");
   const week = semana === "tipo" ? null : (parseWeek(semana) ?? weekStart());
-  const data = await loadPlanEditor(supabase, { athleteId, teamId, week });
+  const data = await loadPlanEditor(supabase, { athleteId, teamId, week, profile });
 
   if (!can(profile, "plan", "edit")) {
     return <PlanReadOnly data={data} athleteName={athlete.full_name} path={athleteHref(teamId, athleteId, "rutina")} />;

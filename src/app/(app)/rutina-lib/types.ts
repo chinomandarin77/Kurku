@@ -19,13 +19,20 @@ export type Exercise = {
   files?: ExerciseFile[];
 };
 
+/** Una sesión. El día es su primera sesión; las demás van en `more` (ver daySessions en lib/plan). */
 export type DayPlan = {
   kind: "gym" | "other" | "rest";
+  /** kind "other": Bici, Navegar, Remo… */
+  activity?: string;
   title: string;
   focus?: string;
   notes?: string; // solo para kind !== "gym"
   exercises?: Exercise[]; // solo para kind === "gym"
+  /** sesiones 2, 3… del mismo día (solo en la primera) */
+  more?: DayPlan[];
 };
+
+export const ACTIVITIES = ["Navegar", "Bici", "Remo", "Natación", "Correr", "Movilidad", "Otra"];
 
 export type Days = Partial<Record<string, DayPlan>>; // clave "0".."6"
 

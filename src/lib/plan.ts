@@ -31,6 +31,43 @@ export const fmtDay = (ymd: string) =>
 
 export const weekLabel = (ws: string) => `${fmtDay(ws)} – ${fmtDay(shiftYmd(ws, 6))}`;
 
+// ─── Sesiones de un día ──────────────────────────────────────────────────
+
+export const MAX_SESSIONS = 6;
+
+/** Todas las sesiones de un día, en orden. */
+export function daySessions(d?: DayPlan | null): DayPlan[] {
+  if (!d) return [];
+  const { more, ...first } = d;
+  return [first, ...(Array.isArray(more) ? more : [])];
+}
+
+/** Lo contrario de daySessions. Un descanso solo cuenta si no hay otra sesión. */
+export function toDay(sessions: DayPlan[]): DayPlan {
+  const active = sessions.filter((s) => s.kind !== "rest");
+  const [first, ...more] = active.length ? active : [sessions[0] ?? { kind: "rest", title: "Descanso" }];
+  return more.length ? { ...first, more } : first;
+}
+
+const mapSessions = (days: Days, fn: (s: DayPlan) => DayPlan): Days =>
+  Object.fromEntries(Object.entries(days).map(([k, d]) => [k, d && toDay(daySessions(d).map(fn))]));
+
+export const sessionLabel = (s: DayPlan) =>
+  s.title || (s.kind === "gym" ? "Gym" : s.kind === "rest" ? "Descanso" : s.activity || "Actividad");
+
+/** "Gym + Bici" */
+export const dayLabel = (d: DayPlan) => daySessions(d).map(sessionLabel).join(" + ");
+
+/**
+ * Número con el que se guarda cada ejercicio marcado (routine_checks, exercise_logs).
+ * La primera sesión usa 0, 1, 2… como siempre; la segunda, 100, 101…
+ */
+export const checkIndex = (session: number, exercise: number) => session * 100 + exercise;
+
+/** Índices de todos los ejercicios de un día. */
+export const dayCheckIndexes = (d?: DayPlan | null): number[] =>
+  daySessions(d).flatMap((s, n) => (s.kind === "gym" ? (s.exercises ?? []).map((_, i) => checkIndex(n, i)) : []));
+
 // ─── Ejercicios ──────────────────────────────────────────────────────────
 
 /** Para comparar ejercicios por nombre entre semanas. */
@@ -54,9 +91,7 @@ export function normalizeExercise(e: Exercise): Exercise {
 }
 
 export const normalizeDays = (days: Days): Days =>
-  Object.fromEntries(
-    Object.entries(days).map(([k, d]) => [k, d?.exercises ? { ...d, exercises: d.exercises.map(normalizeExercise) } : d]),
-  );
+  mapSessions(days, (s) => (s.exercises ? { ...s, exercises: s.exercises.map(normalizeExercise) } : s));
 
 export function fmtSetsReps(e: Exercise) {
   if (e.sets == null && !e.reps) return e.sets_reps ?? "";
@@ -96,8 +131,11 @@ export function weekStats(days: Days, lastKg: Record<string, number> = {}): Week
   const s: WeekStats = { gymDays: 0, exercises: 0, sets: 0, reps: 0, tonnage: 0, avgKg: null, incomplete: 0 };
   let loadedReps = 0;
   for (const d of Object.values(days)) {
-    if (d?.kind !== "gym") continue;
-    const list = (d.exercises ?? []).filter((e) => e.name.trim()).map(normalizeExercise);
+    const list = daySessions(d)
+      .filter((x) => x.kind === "gym")
+      .flatMap((x) => x.exercises ?? [])
+      .filter((e) => e.name.trim())
+      .map(normalizeExercise);
     if (list.length) s.gymDays += 1;
     for (const e of list) {
       s.exercises += 1;
@@ -132,13 +170,8 @@ export function changeVsPrevious(value: number | null, previous: (number | null)
 export function bumpKg(days: Days, pct: number, weeks: number): Days {
   if (!pct || !weeks) return days;
   const f = (1 + pct / 100) ** weeks;
-  return Object.fromEntries(
-    Object.entries(days).map(([k, d]) => [
-      k,
-      d?.exercises
-        ? { ...d, exercises: d.exercises.map((e) => (e.kg ? { ...e, kg: Math.round(e.kg * f * 2) / 2 } : e)) }
-        : d,
-    ]),
+  return mapSessions(days, (s) =>
+    s.exercises ? { ...s, exercises: s.exercises.map((e) => (e.kg ? { ...e, kg: Math.round(e.kg * f * 2) / 2 } : e)) } : s,
   );
 }
 
@@ -253,42 +286,47 @@ export function cleanDays(days: Days, teamId: string): Days {
   const out: Days = {};
   for (const k of ["0", "1", "2", "3", "4", "5", "6"]) {
     const d = days?.[k];
-    if (!d) continue;
-    const kind: DayPlan["kind"] = d.kind === "gym" || d.kind === "other" ? d.kind : "rest";
-    const day: DayPlan = { kind, title: str(d.title, 120) || (kind === "gym" ? "Gym" : kind === "rest" ? "Descanso" : "Actividad") };
-    if (kind !== "gym") {
-      day.notes = str(d.notes, 2000);
-    } else {
-      day.focus = str(d.focus, 500);
-      day.exercises = (Array.isArray(d.exercises) ? d.exercises : [])
-        .slice(0, 60)
-        .map((raw) => {
-          const n = normalizeExercise(raw);
-          const e: Exercise = {
-            name: str(n.name, 200),
-            sets_reps: "",
-            sets: clamp(n.sets, 99),
-            reps: str(n.reps, 60),
-            per_side: !!n.per_side,
-            kg: n.weighted === false ? null : clamp(n.kg, 2000),
-            rest_sec: clamp(n.rest_sec, 3600),
-            note: str(n.note, 1000),
-            weighted: n.weighted !== false,
-            video_url: safeUrl(n.video_url),
-            files: (Array.isArray(n.files) ? n.files : [])
-              .filter((f) => typeof f?.path === "string" && f.path.startsWith(`${teamId}/`))
-              .slice(0, 6)
-              .map((f): ExerciseFile => ({ path: f.path, name: str(f.name, 200), type: str(f.type, 100) })),
-          };
-          e.sets_reps = fmtSetsReps(e);
-          return e;
-        })
-        .filter((e) => e.name || e.sets_reps || e.note || e.video_url || e.files!.length);
-    }
-    out[k] = day;
+    if (d) out[k] = toDay(daySessions(d).slice(0, MAX_SESSIONS).map((s) => cleanSession(s, teamId)));
   }
   return out;
 }
 
+function cleanSession(d: DayPlan, teamId: string): DayPlan {
+  const kind: DayPlan["kind"] = d.kind === "gym" || d.kind === "other" ? d.kind : "rest";
+  const activity = kind === "other" ? str(d.activity, 40) : "";
+  const day: DayPlan = { kind, title: str(d.title, 120) || sessionLabel({ kind, title: "", activity }) };
+  if (activity) day.activity = activity;
+  if (kind !== "gym") {
+    day.notes = str(d.notes, 2000);
+  } else {
+    day.focus = str(d.focus, 500);
+    day.exercises = (Array.isArray(d.exercises) ? d.exercises : [])
+      .slice(0, 60)
+      .map((raw) => {
+        const n = normalizeExercise(raw);
+        const e: Exercise = {
+          name: str(n.name, 200),
+          sets_reps: "",
+          sets: clamp(n.sets, 99),
+          reps: str(n.reps, 60),
+          per_side: !!n.per_side,
+          kg: n.weighted === false ? null : clamp(n.kg, 2000),
+          rest_sec: clamp(n.rest_sec, 3600),
+          note: str(n.note, 1000),
+          weighted: n.weighted !== false,
+          video_url: safeUrl(n.video_url),
+          files: (Array.isArray(n.files) ? n.files : [])
+            .filter((f) => typeof f?.path === "string" && f.path.startsWith(`${teamId}/`))
+            .slice(0, 6)
+            .map((f): ExerciseFile => ({ path: f.path, name: str(f.name, 200), type: str(f.type, 100) })),
+        };
+        e.sets_reps = fmtSetsReps(e);
+        return e;
+      })
+      .filter((e) => e.name || e.sets_reps || e.note || e.video_url || e.files!.length);
+  }
+  return day;
+}
+
 export const hasPlan = (days?: Days | null) =>
-  Object.values(days ?? {}).some((d) => d && (d.kind === "gym" ? (d.exercises?.length ?? 0) > 0 : d.kind === "other"));
+  Object.values(days ?? {}).some((d) => daySessions(d).some((s) => (s.kind === "gym" ? (s.exercises?.length ?? 0) > 0 : s.kind === "other")));

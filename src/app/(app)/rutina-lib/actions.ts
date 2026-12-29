@@ -1,6 +1,6 @@
 "use server";
 
-import { bumpKg, cleanDays, parseWeek, weeksBetween } from "@/lib/plan";
+import { bumpKg, checkIndex, cleanDays, parseWeek, weeksBetween } from "@/lib/plan";
 import { revalidatePath } from "next/cache";
 import { denied, requireUser } from "@/lib/auth";
 import { loadWeeks } from "./data";
@@ -181,17 +181,27 @@ export async function toggleCheck(week: string, weekday: number, index: number) 
   revalidatePath("/rutina");
 }
 
-export async function clearChecks(week: string, weekday: number) {
+/** Desmarca los ejercicios de una sesión del día. */
+export async function clearChecks(week: string, weekday: number, session: number) {
   const { supabase, user } = await requireUser();
   const athleteId = await myAthleteId(supabase, user.id);
   if (!athleteId) throw new Error("Tu cuenta no está vinculada a un atleta.");
 
   const ws = parseWeek(week);
   if (!ws) throw new Error("Semana inválida.");
+  const { data: existing } = await supabase
+    .from("routine_checks")
+    .select("done_indexes")
+    .eq("athlete_id", athleteId)
+    .eq("week_start", ws)
+    .eq("weekday", weekday)
+    .maybeSingle();
+  const from = checkIndex(session, 0);
+  const keep = ((existing?.done_indexes ?? []) as number[]).filter((i) => i < from || i >= from + 100);
   const { error } = await supabase
     .from("routine_checks")
     .upsert(
-      { athlete_id: athleteId, week_start: ws, weekday, done_indexes: [] },
+      { athlete_id: athleteId, week_start: ws, weekday, done_indexes: keep },
       { onConflict: "athlete_id,week_start,weekday" },
     );
   if (error) throw new Error(error.message);

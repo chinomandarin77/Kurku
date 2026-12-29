@@ -80,7 +80,26 @@ export async function saveForm(_prev: string | null, fd: FormData): Promise<stri
 
   revalidatePath("/formularios");
   revalidatePath("/equipos", "layout");
-  redirect(`/formularios?guardado=${formId}`);
+  revalidatePath("/rutina", "layout");
+  // si se creó desde el plan físico de un deportista, vuelve ahí
+  const back = String(fd.get("volver") || "");
+  redirect(UUID_RE.test(back) ? `/equipos/${teamId}/${back}/rutina` : `/formularios?guardado=${formId}`);
+}
+
+/** Añade o quita un formulario a un deportista (desde su plan físico). */
+export async function assignForm(formId: string, athleteId: string, on: boolean): Promise<{ error?: string }> {
+  const { supabase, profile } = await requireUser();
+  const no = denied(profile, "formularios");
+  if (no) return { error: no };
+  if (!UUID_RE.test(formId) || !UUID_RE.test(athleteId)) return { error: "Formulario inválido." };
+  const { error } = on
+    ? await supabase.from("form_assignments").upsert({ form_id: formId, athlete_id: athleteId }, { onConflict: "form_id,athlete_id", ignoreDuplicates: true })
+    : await supabase.from("form_assignments").delete().eq("form_id", formId).eq("athlete_id", athleteId);
+  if (error) return { error: friendly(error.message) };
+  revalidatePath("/formularios");
+  revalidatePath("/rutina", "layout");
+  revalidatePath("/equipos", "layout");
+  return {};
 }
 
 export async function setFormActive(fd: FormData) {
@@ -144,5 +163,6 @@ export async function submitResponse(formId: string, raw: Record<string, unknown
 
   revalidatePath("/formularios");
   revalidatePath("/dashboard");
+  revalidatePath("/rutina");
   return {};
 }

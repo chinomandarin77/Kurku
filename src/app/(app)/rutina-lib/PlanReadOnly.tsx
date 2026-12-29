@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { dateInWeek, fmtDay, fmtRest, fmtSetsReps, normalizeDays, shiftYmd, weekLabel, weekStats } from "@/lib/plan";
+import { dateInWeek, daySessions, fmtDay, fmtRest, fmtSetsReps, normalizeDays, sessionLabel, shiftYmd, weekLabel, weekStats } from "@/lib/plan";
 import { rajdhani } from "../fonts";
 import { Card, Empty } from "../ui";
 import ExerciseMedia from "./ExerciseMedia";
 import PlanChart from "./PlanChart";
 import type { PlanEditorData } from "./data";
-import { WEEKDAY_LABEL } from "./types";
+import { WEEKDAY_LABEL, type DayPlan } from "./types";
 
 const NAV = "inline-flex min-h-9 items-center rounded-lg border border-line bg-surface px-3 text-sm text-ink-2 transition hover:bg-sunken hover:text-ink";
 
@@ -37,35 +37,48 @@ export default function PlanReadOnly({ data, athleteName, path }: { data: PlanEd
       ) : (
         planned.map((n) => {
           const d = days[String(n)]!;
-          const text = d.kind === "gym" ? d.focus : d.notes;
           return (
             <Card key={n}>
               <h3 className={`${rajdhani.className} text-lg font-bold`}>
                 {WEEKDAY_LABEL[n]} {fmtDay(dateInWeek(week, n))}
-                <span className="font-medium text-ink-2"> · {d.title || (d.kind === "gym" ? "Gym" : "Actividad")}</span>
               </h3>
-              {text && <p className="mt-1 text-sm text-ink-2">{text}</p>}
-              {d.kind === "gym" && (
-                <ol className="mt-3 divide-y divide-line text-sm">
-                  {(d.exercises ?? []).filter((e) => e.name.trim()).map((e, i) => (
-                    <li key={i} className="py-2.5">
-                      <p className="font-medium text-ink">
-                        {e.name}
-                        <span className="font-normal text-ink-2">
-                          {[fmtSetsReps(e), e.kg ? `${e.kg} kg` : "", e.rest_sec ? `descanso ${fmtRest(e.rest_sec)}` : ""].filter(Boolean).map((x) => ` · ${x}`)}
-                        </span>
-                      </p>
-                      {e.note && <p className="mt-0.5 text-ink-3">{e.note}</p>}
-                      <div className="mt-1"><ExerciseMedia name={e.name} videoUrl={e.video_url} files={e.files} /></div>
-                    </li>
-                  ))}
-                </ol>
-              )}
+              {daySessions(d).map((x, sn, all) => (
+                <SessionText key={sn} session={x} number={all.length > 1 ? sn + 1 : null} />
+              ))}
             </Card>
           );
         })
       )}
       {planned.length > 0 && <PlanChart history={data.history} week={week} stats={weekStats(days, data.lastKg)} live={false} />}
+    </div>
+  );
+}
+
+function SessionText({ session: d, number }: { session: DayPlan; number: number | null }) {
+  const text = d.kind === "gym" ? d.focus : d.notes;
+  return (
+    <div className="mt-3">
+      <p className="font-semibold text-ink">
+        {number && <span className="font-normal text-ink-3">Sesión {number}: </span>}
+        {sessionLabel(d)}
+      </p>
+      {text && <p className="mt-1 text-sm text-ink-2">{text}</p>}
+      {d.kind === "gym" && (
+        <ol className="mt-1 divide-y divide-line text-sm">
+          {(d.exercises ?? []).filter((e) => e.name.trim()).map((e, i) => (
+            <li key={i} className="py-2.5">
+              <p className="font-medium text-ink">
+                {e.name}
+                <span className="font-normal text-ink-2">
+                  {[fmtSetsReps(e), e.kg ? `${e.kg} kg` : "", e.rest_sec ? `descanso ${fmtRest(e.rest_sec)}` : ""].filter(Boolean).map((x) => ` · ${x}`)}
+                </span>
+              </p>
+              {e.note && <p className="mt-0.5 text-ink-3">{e.note}</p>}
+              <div className="mt-1"><ExerciseMedia name={e.name} videoUrl={e.video_url} files={e.files} /></div>
+            </li>
+          ))}
+        </ol>
+      )}
     </div>
   );
 }

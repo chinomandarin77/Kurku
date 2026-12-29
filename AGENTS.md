@@ -29,7 +29,7 @@ Las rutas de la primera tabla son carpetas dentro de `src/app/(app)/`; los núme
 | Formularios | `formularios/`, `src/lib/forms.ts` | `forms`, `form_assignments`, `form_responses` | 0023 |
 | Atletas | `atletas/` | `athletes`, `athlete-photos` | 0001, 0005 |
 | Calendario, comentarios, plantillas, iCal | `calendario/`, `src/lib/events.ts`, `src/app/api/ical/` | `events`, `event_comments`, `event_templates`, `calendar_feeds` | 0001, 0010_training_plans, 0019, 0021, 0025 |
-| Plan físico (rutina): semanas, copiar, carga planificada, video y archivos | `rutina/`, `rutina-lib/`, `src/lib/plan.ts` | `routines` (semana tipo), `routine_weeks`, `routine_checks`, `exercise_logs`, `exercise-files` | 0020, 0030 |
+| Plan físico (rutina): semanas, sesiones por día, formularios del plan, copiar, carga planificada, video y archivos | `rutina/`, `rutina-lib/`, `src/lib/plan.ts` | `routines` (semana tipo), `routine_weeks`, `routine_checks`, `exercise_logs`, `exercise-files` | 0020, 0030 |
 | Entrenamientos | `entrenamientos/` | `training_sessions` | 0001 |
 | Salud | `salud/` | `health_checkins`, `recovery_daily` | 0011_health_checkins, 0018, 0031 |
 | Lesiones | `lesiones/` | `injuries` | 0013 |
@@ -47,6 +47,7 @@ Las rutas de la primera tabla son carpetas dentro de `src/app/(app)/`; los núme
 | Crear equipo y accesos del deportista (solo con invitación; `/unirse` quedó como aviso) | `src/app/equipo/nuevo/`, `src/app/acceso/`, `src/app/unirse/`, `src/app/(app)/equipos/AccessCard.tsx`, `src/lib/invite-email.ts` | 0003, 0004, 0006, 0023, 0027, 0028, 0031 |
 | Back-office de Renzo y Vicente | `src/app/admin/`, `src/lib/admin.ts` | 0024 |
 | Privacidad y términos | `src/app/privacidad/`, `src/app/terminos/` | — |
+| Estado del proyecto y siguientes pasos (lo lee el recordatorio mensual) | `docs/ESTADO.md` | — |
 | Pruebas de lógica | `tests/logic.test.mjs` | — |
 | Navegación y módulos activables | `src/app/(app)/`: `modules.ts`, `layout.tsx`, `SideNav.tsx`, `BottomNav.tsx` | 0011_team_modules |
 | Componentes y estilos | `src/app/(app)/ui.tsx`, `src/app/(app)/PageHead.tsx`, `src/app/globals.css`, `src/components/ui/` | — |

@@ -6,7 +6,7 @@ import { loadStats } from "../src/lib/load.ts";
 import { assess, mergeDays, zonesByWeek } from "../src/lib/response.ts";
 import { accessSummary, all, can, cleanAccess, eventArea } from "../src/lib/staff-access.ts";
 import { safeNext } from "../src/lib/safe-next.ts";
-import { bumpKg, changeVsPrevious, cleanDays, dateInWeek, fmtSetsReps, normalizeExercise, parseExerciseList, parseWeek, repsNumber, weekStats, youtubeEmbed } from "../src/lib/plan.ts";
+import { bumpKg, changeVsPrevious, checkIndex, cleanDays, dayCheckIndexes, dayLabel, daySessions, hasPlan, dateInWeek, fmtSetsReps, normalizeExercise, parseExerciseList, parseWeek, repsNumber, weekStats, youtubeEmbed } from "../src/lib/plan.ts";
 
 test("el día cambia a medianoche de Perú, no a las 7 p. m.", () => {
   const nightInLima = new Date("2026-12-21T01:30:00Z"); // domingo 20, 8:30 p. m.
@@ -134,4 +134,20 @@ test("permisos del staff: null es completo, lo desconocido no da acceso", () => 
   assert.ok(can({ role: "coach", access: null }, "plan", "edit"));
   assert.ok(!can({ role: "athlete" }, "plan"));
   assert.match(accessSummary(a), /No ve plan físico, formularios/);
+});
+
+test("plan: varias sesiones en un día", () => {
+  const gym = (kg) => ({ kind: "gym", title: "", exercises: [{ name: "Sentadilla", sets_reps: "", sets: 4, reps: "5", kg }] });
+  const raw = { 1: { ...gym(100), more: [{ kind: "other", activity: "Bici", title: "", notes: " 40 min " }, { kind: "rest", title: "Descanso" }, gym(50)] } };
+  const days = cleanDays(raw, "team");
+  assert.equal(dayLabel(days[1]), "Gym + Bici + Gym"); // el descanso no cuenta junto a otra sesión
+  assert.equal(daySessions(days[1])[1].notes, "40 min");
+  assert.deepEqual(dayCheckIndexes(days[1]), [0, checkIndex(2, 0)]);
+  assert.equal(weekStats(days).tonnage, 4 * 5 * 150);
+  assert.equal(weekStats(days).gymDays, 1);
+  assert.equal(daySessions(bumpKg(days, 10, 1)[1])[2].exercises[0].kg, 55);
+  assert.deepEqual(cleanDays(days, "team"), days);
+  // si se quita la primera, la segunda pasa a ser el día
+  assert.equal(cleanDays({ 1: { kind: "rest", title: "Descanso", more: [raw[1].more[0]] } }, "team")[1].activity, "Bici");
+  assert.ok(hasPlan({ 2: { kind: "other", activity: "Remo", title: "" } }) && !hasPlan({ 2: { kind: "rest", title: "Descanso" } }));
 });

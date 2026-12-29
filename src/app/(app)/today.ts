@@ -1,4 +1,4 @@
-import { formAppliesTo, localYmd, type Form } from "@/lib/forms";
+import { formAppliesTo, localYmd, type Answers, type Form } from "@/lib/forms";
 import { localNow, todayYmd } from "@/lib/date";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Profile } from "@/lib/auth";
@@ -26,15 +26,21 @@ export async function getTodayCheckinStatus(
   return { athleteId: myAthlete.id, done: !!checkin };
 }
 
-/** Cuántos formularios del coach le tocan hoy al deportista y todavía no respondió. */
-export async function countPendingForms(supabase: SupabaseClient, athleteId: string) {
+/** Formularios del coach que le tocan hoy al deportista, con su respuesta si ya la mandó. */
+export async function loadTodayForms(supabase: SupabaseClient, athleteId: string) {
   const [{ data: forms }, { data: asg }, { data: resp }] = await Promise.all([
     supabase.from("forms").select("*").eq("active", true),
     supabase.from("form_assignments").select("form_id, athlete_id").eq("athlete_id", athleteId),
-    supabase.from("form_responses").select("form_id").eq("athlete_id", athleteId).eq("response_date", localYmd()),
+    supabase.from("form_responses").select("form_id, answers").eq("athlete_id", athleteId).eq("response_date", localYmd()),
   ]);
   const set = new Set((asg ?? []).map((a) => `${a.form_id}:${a.athlete_id}`));
-  const done = new Set((resp ?? []).map((r) => r.form_id as string));
+  const done = new Map((resp ?? []).map((r) => [r.form_id as string, r.answers as Answers]));
   const weekday = localNow().getDay();
-  return ((forms ?? []) as Form[]).filter((f) => formAppliesTo(f, athleteId, weekday, set) && !done.has(f.id)).length;
+  return ((forms ?? []) as Form[])
+    .filter((f) => formAppliesTo(f, athleteId, weekday, set))
+    .map((form) => ({ form, answers: done.get(form.id) ?? null }));
 }
+
+/** Cuántos le faltan por responder hoy. */
+export const countPendingForms = async (supabase: SupabaseClient, athleteId: string) =>
+  (await loadTodayForms(supabase, athleteId)).filter((f) => !f.answers).length;

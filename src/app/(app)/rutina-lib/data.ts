@@ -1,4 +1,5 @@
-import type { requireUser } from "@/lib/auth";
+import type { Profile, requireUser } from "@/lib/auth";
+import { can } from "@/lib/staff-access";
 import { hasPlan, nameKey, shiftYmd, weekStats, type WeekStats } from "@/lib/plan";
 import { weekStart } from "@/lib/week";
 import { todayYmd } from "@/lib/date";
@@ -36,19 +37,24 @@ export type PlanEditorData = {
   plannedWeeks: string[];
   lastKg: Record<string, number>;
   teammates: { id: string; full_name: string }[];
+  /** formularios activos del equipo; null = su perfil no los ve */
+  forms: PlanForm[] | null;
+  canEditForms: boolean;
 };
+
+export type PlanForm = { id: string; title: string; weekdays: number[]; questions: number; assign_all: boolean; assigned: boolean };
 
 /** Todo lo que necesita el editor del preparador físico. */
 export async function loadPlanEditor(
   supabase: Supabase,
-  { athleteId, teamId, week }: { athleteId: string; teamId: string; week: string | null },
+  { athleteId, teamId, week, profile }: { athleteId: string; teamId: string; week: string | null; profile: Profile | null },
 ): Promise<PlanEditorData> {
   const thisWeek = weekStart();
   const anchor = week ?? thisWeek;
   // el gráfico muestra 7 semanas antes y 2 después de la que se edita
   const window = Array.from({ length: 10 }, (_, i) => shiftYmd(anchor, (i - 7) * 7));
 
-  const [{ data: base }, { data: rows }, { data: checks }, { data: logs }, { data: athletes }] = await Promise.all([
+  const [{ data: base }, { data: rows }, { data: checks }, { data: logs }, { data: athletes }, formsQ, { data: asg }] = await Promise.all([
     supabase.from("routines").select("title, subtitle, days, info").eq("athlete_id", athleteId).maybeSingle<Base>(),
     supabase
       .from("routine_weeks")
@@ -71,6 +77,8 @@ export async function loadPlanEditor(
       .order("logged_at", { ascending: false })
       .limit(1000),
     supabase.from("athletes").select("id, full_name").eq("team_id", teamId).eq("active", true).neq("id", athleteId).order("full_name"),
+    supabase.from("forms").select("id, title, weekdays, questions, assign_all").eq("team_id", teamId).eq("active", true).order("created_at"),
+    supabase.from("form_assignments").select("form_id").eq("athlete_id", athleteId),
   ]);
 
   const own = new Map((rows ?? []).map((r) => [r.week_start as string, r.days as Days]));
@@ -110,5 +118,17 @@ export async function loadPlanEditor(
     plannedWeeks: [...own.keys()],
     lastKg: kgUntil(anchor),
     teammates: athletes ?? [],
+    forms:
+      !can(profile, "formularios") || formsQ.error
+        ? null
+        : (formsQ.data ?? []).map((f) => ({
+            id: f.id,
+            title: f.title,
+            weekdays: f.weekdays,
+            questions: Array.isArray(f.questions) ? f.questions.length : 0,
+            assign_all: f.assign_all,
+            assigned: (asg ?? []).some((a) => a.form_id === f.id),
+          })),
+    canEditForms: can(profile, "formularios", "edit"),
   };
 }

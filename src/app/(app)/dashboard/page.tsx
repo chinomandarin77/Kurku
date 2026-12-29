@@ -1,3 +1,4 @@
+import { dayCheckIndexes, dayLabel } from "@/lib/plan";
 import { daysAgo, localNow, wallIso } from "@/lib/date";
 import Link from "next/link";
 import { requireUser, isStaff } from "@/lib/auth";
@@ -96,8 +97,9 @@ async function AthleteHome({
     pendingDebriefs = ((recent ?? []) as Ev[]).filter((e) => hasDebrief(e.kind) && isMine(e) && !logged.has(e.id)).slice(0, 3);
   }
   const nextComp = ((nextEvents ?? []) as Ev[]).find((e) => e.kind === "regatta" && isMine(e));
-  const doneCount = checkRow?.done_indexes?.length ?? 0;
-  const totalEx = todayPlan?.exercises?.length ?? 0;
+  const todayIdx = dayCheckIndexes(todayPlan);
+  const doneCount = todayIdx.filter((i) => checkRow?.done_indexes?.includes(i)).length;
+  const totalEx = todayIdx.length;
 
   const nextEvent = (
     (nextEvents as { id: string; title: string; kind: string; starts_at: string; athlete_id: string | null; group_id?: string | null }[] | null) ?? []
@@ -107,11 +109,9 @@ async function AthleteHome({
 
   const rutinaSub = !todayPlan
     ? "Sin plan para hoy"
-    : todayPlan.kind === "gym"
-      ? totalEx
-        ? `${doneCount} de ${totalEx} hecho`
-        : todayPlan.title
-      : todayPlan.title;
+    : totalEx
+      ? `${dayLabel(todayPlan)} · ${doneCount} de ${totalEx} hecho`
+      : dayLabel(todayPlan);
 
   const calSub = nextEvent
     ? `${nextEvent.kind === "regatta" ? "Regata" : "Entreno"} · ${new Date(nextEvent.starts_at).toLocaleDateString("es-PE", { day: "numeric", month: "short" })} · ${nextEvent.title}`

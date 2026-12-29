@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import HeroBackground from "./HeroBackground";
 import KurkuGlobe from "./KurkuGlobe";
@@ -8,64 +7,66 @@ import { createClient } from "@/lib/supabase/server";
 
 const SIGNUP = "/login?modo=registro";
 
-const SITUATIONS = [
-  {
-    when: "Lunes, 7:00. Tienes 14 deportistas y no sabes cómo llegan.",
-    what: "Abres el panel y ves quién durmió mal, a quién le duele algo y quién viene con más carga de lo habitual. Ajustas antes de entrenar.",
-  },
-  {
-    when: "Cambió el viento, el campo o el horario.",
-    what: "Arrastras la sesión a otro día en el calendario. Todo el grupo la ve en su celular, y el que usa Google Calendar también.",
-  },
-  {
-    when: "Cada uno tiene su plan físico y repetirlo te toma horas.",
-    what: "Copias la semana a los demás, le subes un 5 % de peso y corriges solo lo distinto. Cada ejercicio lleva su nota y su video.",
-  },
-  {
-    when: "Faltan dos semanas para el campeonato.",
-    what: "Comparas la carga planificada con lo que hicieron y con cómo respondieron. Decides a quién bajarle y quién tiene margen.",
-  },
-  {
-    when: "Un deportista entrena fuera, en otra ciudad.",
-    what: "Marca lo que hizo, con minutos y esfuerzo del 1 al 10. Le comentas la sesión ahí mismo, sin perderlo en el chat.",
-  },
-  {
-    when: "El fisio y el coach manejan información distinta.",
-    what: "Los dos entran al mismo equipo: lesiones, sesiones, plan físico y salud están en la misma ficha.",
-  },
-];
-
-const SPORTS = [
-  { name: "Vela", who: "Optimist, ILCA, 420, Snipe, equipos de regata", detail: "Días de agua y de gimnasio en un mismo calendario, regatas con prioridad y ciclos de preparación." },
-  { name: "Remo", who: "Clubes, botes y selecciones", detail: "Bloques de agua, ergómetro y fuerza, con grupos por bote o por categoría." },
-  { name: "Fútbol formativo", who: "Academias y categorías menores", detail: "Una sesión para toda la categoría, plan aparte para quien vuelve de una lesión y control de quién llega cansado." },
-  { name: "Crossfit y fuerza", who: "Boxes y grupos de competencia", detail: "Series, repeticiones y kilos por semana, con historial de peso y video de cada ejercicio." },
-  { name: "Natación, atletismo y triatlón", who: "Grupos con entrenador", detail: "La parte física, el descanso y la respuesta del grupo. El reloj suma, pero no es obligatorio." },
-  { name: "Clubes con varios deportes", who: "Coordinadores y jefes de equipo", detail: "Un equipo por disciplina, y el mismo preparador puede llevar varios desde una sola cuenta." },
-];
-
 const STEPS = [
-  { title: "Creas tu cuenta y tu equipo", body: "Pones el nombre, el lugar y el logo. Si trabajas con más gente, invitas a tu staff por correo." },
-  { title: "Agregas a tus deportistas", body: "Escribes su nombre y su correo. Les llega una invitación personal: eligen su contraseña y ya están en tu equipo." },
-  { title: "Planificas y ves cómo responden", body: "Armas el calendario y el plan físico. Ellos registran lo que hacen y cómo se sienten; tú ves quién necesita un ajuste." },
+  { title: "Crea tu equipo", body: "Nombre, lugar y logo. Si trabajas con más gente, invitas a tu staff por correo." },
+  { title: "Invita a tus deportistas", body: "Escribes su nombre y su correo. Les llega su acceso personal." },
+  { title: "Planifica y mira cómo llegan", body: "Ellos registran lo que hacen y cómo se sienten. Tú ves quién necesita un ajuste." },
 ];
 
-const ROLES = [
-  {
-    title: "Preparador o jefe de equipo",
-    points: ["Calendario del equipo, por grupos o por persona", "Plan físico con videos, copiar semanas y carga planificada", "Lectura de cómo responde cada deportista", "Formularios propios, lesiones y mensajes"],
-  },
-  {
-    title: "Deportista",
-    points: ["Ve qué le toca hoy desde el celular", "Marca sus ejercicios y anota los kilos", "Registra sueño, ánimo y dolor en un minuto", "Conecta su reloj, si tiene"],
-  },
+type Icon = "sail" | "pulse" | "calendar" | "flag" | "dumbbell" | "heart" | "form" | "oar" | "ball" | "wave" | "grid";
+
+/** Recuadros de la portada. `slot` = ubicación en la grilla de 4 columnas (desde lg). */
+const FEATURES: { title: string; body: string; icon: Icon; slot: string }[] = [
+  { title: "Deportistas y equipo", body: "La ficha de cada uno, sus grupos y tu staff, cada quien con los permisos que elijas.", icon: "sail", slot: "lg:col-span-2 lg:row-span-2" },
+  { title: "Carga y recuperación", body: "Esfuerzo por minutos, sueño y dolor. Con reloj o sin él.", icon: "pulse", slot: "lg:col-span-2" },
+  { title: "Calendario", body: "Arrastra y todo el equipo lo ve.", icon: "calendar", slot: "" },
+  { title: "Mensajes", body: "Comenta cada sesión y avisa al equipo.", icon: "flag", slot: "" },
+  { title: "Plan físico", body: "Una o varias sesiones por día, con series, kilos y video. Copia semanas enteras.", icon: "dumbbell", slot: "lg:col-span-2" },
+  { title: "Salud y lesiones", body: "Check-in diario y seguimiento.", icon: "heart", slot: "" },
+  { title: "Formularios", body: "Tus preguntas, los días que quieras.", icon: "form", slot: "" },
 ];
+
+const SPORTS: { name: string; body: string; icon: Icon }[] = [
+  { name: "Vela", body: "Agua, gimnasio y regatas en un mismo calendario.", icon: "sail" },
+  { name: "Remo", body: "Bloques de agua, ergómetro y fuerza por bote.", icon: "oar" },
+  { name: "Fútbol formativo", body: "Una sesión para todos y plan aparte para quien vuelve de una lesión.", icon: "ball" },
+  { name: "Crossfit y fuerza", body: "Series, repeticiones y kilos, con historial.", icon: "dumbbell" },
+  { name: "Natación, atletismo y triatlón", body: "La parte física, el descanso y la respuesta del grupo.", icon: "wave" },
+  { name: "Clubes multideporte", body: "Un equipo por disciplina, desde una sola cuenta.", icon: "grid" },
+];
+
+const ICON_PATHS: Record<Icon, React.ReactNode> = {
+  sail: <><path d="M12 2v14" /><path d="M12 4l7 9h-7z" /><path d="M6 16h12l-1.6 4H7.6z" /><path d="M3 20.5c2.2 1.2 4.4 1.2 6.5 0s4.3-1.2 6.5 0 4.3 1.2 6.5 0" /></>,
+  pulse: <path d="M22 12h-4l-3 9-6-18-3 9H2" />,
+  calendar: <><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></>,
+  flag: <><path d="M6 3v18" /><path d="M6 4.5l10 3.5-10 3.5z" /></>,
+  dumbbell: <path d="M7 6v12M17 6v12M3.5 9v6M20.5 9v6M7 12h10" />,
+  heart: <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8Z" />,
+  form: <><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M8 8.5l1.2 1.2L11.5 7.5M8 15l1.2 1.2 2.3-2.2M14 9h2.5M14 15.5h2.5" /></>,
+  oar: <><path d="M4 20L15 9" /><path d="M14 6.5c2-3 5-4 6.5-3s0 4.5-3 6.5z" /><path d="M2 21.5c2 .8 4 .8 6 0s4-.8 6 0 4 .8 6 0" /></>,
+  ball: <><circle cx="12" cy="12" r="9.5" /><path d="M12 7.5l4.3 3.1-1.6 5h-5.400l-1.6-5zM12 7.5v-5M16.3 10.6l4.800-1.5M14.700 15.6l2.9 4M9.3 15.6l-2.9 4M7.700 10.6L2.9 9.100" /></>,
+  wave: <path d="M2 8c2.5-2 4.5-2 7 0s4.5 2 7 0 4-2 6-.8M2 13c2.5-2 4.5-2 7 0s4.5 2 7 0 4-2 6-.8M2 18c2.5-2 4.5-2 7 0s4.5 2 7 0 4-2 6-.8" />,
+  grid: <><rect x="3" y="3" width="7.5" height="7.5" rx="1" /><rect x="13.5" y="3" width="7.5" height="7.5" rx="1" /><rect x="3" y="13.5" width="7.5" height="7.5" rx="1" /><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1" /></>,
+};
+
+function IconBox({ icon, big = false }: { icon: Icon; big?: boolean }) {
+  return (
+    <span className={`flex shrink-0 items-center justify-center border border-[#FF5A36]/30 bg-[#FF5A36]/[0.08] ${big ? "h-14 w-14" : "h-11 w-11"}`}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className={`text-[#FF5A36] ${big ? "h-7 w-7" : "h-6 w-6"}`} aria-hidden>
+        {ICON_PATHS[icon]}
+      </svg>
+    </span>
+  );
+}
+
+const BOX =
+  "hud-frame cut-corner group relative flex h-full flex-col overflow-hidden border border-[#FF5A36]/25 bg-white/[0.04] p-5 text-[#FF5A36] transition duration-300 hover:-translate-y-1 hover:border-[#FF5A36]/60 hover:bg-white/[0.07]";
 
 const cta =
   "cut-corner inline-flex items-center justify-center bg-[#FF5A36] font-semibold text-[#05080D] transition hover:bg-[#ff7154] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-300";
 
 function H2({ children }: { children: React.ReactNode }) {
-  return <h2 className={`${display.className} max-w-2xl text-3xl font-bold leading-tight tracking-tight sm:text-5xl`}>{children}</h2>;
+  return <h2 className={`${display.className} max-w-3xl text-3xl font-bold uppercase leading-none tracking-tight sm:text-5xl`}>{children}</h2>;
 }
 
 /** Vista del producto con datos inventados, rotulada como ejemplo. */
@@ -139,9 +140,9 @@ export default async function Home() {
             <span className={`${display.className} text-xl font-bold tracking-tight`}>KURKU</span>
           </div>
           <nav className="flex items-center gap-4 text-sm font-medium sm:gap-6">
-            <a href="#situaciones" className="hidden text-white/80 hover:text-white lg:inline">Situaciones</a>
+            <a href="#como-funciona" className="hidden text-white/80 hover:text-white lg:inline">Cómo se empieza</a>
+            <a href="#funciones" className="hidden text-white/80 hover:text-white lg:inline">Funciones</a>
             <a href="#deportes" className="hidden text-white/80 hover:text-white lg:inline">Deportes</a>
-            <a href="#como-funciona" className="hidden text-white/80 hover:text-white lg:inline">Cómo funciona</a>
             <Link href="/login" className="whitespace-nowrap text-white/90 hover:text-white">Entrar</Link>
             <Link href={SIGNUP} className={`${cta} whitespace-nowrap px-4 py-2.5 text-sm sm:px-5`}>Crear cuenta</Link>
           </nav>
@@ -164,7 +165,39 @@ export default async function Home() {
         </section>
       </div>
 
-      <section id="ejemplo" className="scroll-mt-6 px-5 py-16 sm:px-12 lg:py-24">
+      <section id="como-funciona" className="scroll-mt-6 px-5 pb-16 pt-6 sm:px-12 lg:pb-24">
+        <div className="mx-auto max-w-6xl">
+          <H2>Cómo se empieza</H2>
+          <ol className="mt-8 grid gap-4 md:grid-cols-3">
+            {STEPS.map((s, i) => (
+              <li key={s.title} className={BOX}>
+                <span className={`${mono.className} text-5xl font-bold leading-none`}>{i + 1}</span>
+                <h3 className={`${display.className} mt-5 text-2xl font-bold leading-tight text-[#EAF2F6]`}>{s.title}</h3>
+                <p className="mt-2 text-white/70">{s.body}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <section id="funciones" className="radar-grid scroll-mt-6 border-t border-white/10 px-5 py-16 sm:px-12 lg:py-24">
+        <div className="mx-auto max-w-6xl">
+          <H2>Todo tu equipo en un lugar</H2>
+          <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:auto-rows-[minmax(150px,auto)] lg:grid-cols-4">
+            {FEATURES.map((f, i) => (
+              <li key={f.title} className={f.slot}>
+                <div className={BOX}>
+                  <IconBox icon={f.icon} big={i === 0} />
+                  <h3 className={`${display.className} mt-4 font-bold leading-tight text-[#EAF2F6] ${i === 0 ? "text-3xl" : "text-xl"}`}>{f.title}</h3>
+                  <p className={`mt-2 text-white/70 ${i === 0 ? "max-w-xs text-base" : "text-sm"}`}>{f.body}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section id="ejemplo" className="scroll-mt-6 border-t border-white/10 px-5 py-16 sm:px-12 lg:py-24">
         <div className="mx-auto max-w-6xl">
           <H2>El plan, lo que hicieron y cómo respondieron</H2>
           <p className="mt-4 max-w-2xl text-white/70">
@@ -176,71 +209,20 @@ export default async function Home() {
         </div>
       </section>
 
-      <section id="situaciones" className="scroll-mt-6 border-t border-white/10 px-5 py-16 sm:px-12 lg:py-24">
-        <div className="mx-auto max-w-6xl">
-          <H2>Situaciones que seguro conoces</H2>
-          <dl className="mt-10 divide-y divide-white/10 border-y border-white/10">
-            {SITUATIONS.map((s) => (
-              <div key={s.when} className="grid gap-2 py-6 md:grid-cols-2 md:gap-12">
-                <dt className={`${display.className} text-xl font-semibold leading-snug`}>{s.when}</dt>
-                <dd className="text-white/70">{s.what}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </section>
-
       <section id="deportes" className="scroll-mt-6 border-t border-white/10 px-5 py-16 sm:px-12 lg:py-24">
-        <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[0.8fr_1.2fr]">
-          <div>
-            <H2>Nació en la vela. Sirve para cualquier grupo.</H2>
-            <p className="mt-4 text-white/70">
-              La carga se mide con esfuerzo por minutos, así que funciona en el agua, en la cancha o en el gimnasio, aunque nadie use reloj.
-            </p>
-            <div className="relative mt-8 aspect-[4/3] overflow-hidden">
-              <Image src="/hero/fleet-start.jpg" alt="Salida de una regata ILCA con varios países" fill sizes="(min-width: 1024px) 40vw, 100vw" className="object-cover" />
-            </div>
-          </div>
-          <ul className="divide-y divide-white/10 border-y border-white/10">
+        <div className="mx-auto max-w-6xl">
+          <H2>Nació en la vela. Sirve para cualquier grupo.</H2>
+          <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {SPORTS.map((s) => (
-              <li key={s.name} className="py-5">
-                <h3 className={`${display.className} text-xl font-semibold`}>{s.name}</h3>
-                <p className="mt-0.5 text-sm text-[#ff8a6e]">{s.who}</p>
-                <p className="mt-2 text-white/70">{s.detail}</p>
+              <li key={s.name}>
+                <div className={BOX}>
+                  <IconBox icon={s.icon} />
+                  <h3 className={`${display.className} mt-4 text-xl font-bold leading-tight text-[#EAF2F6]`}>{s.name}</h3>
+                  <p className="mt-2 text-sm text-white/70">{s.body}</p>
+                </div>
               </li>
             ))}
           </ul>
-        </div>
-      </section>
-
-      <section id="como-funciona" className="scroll-mt-6 border-t border-white/10 px-5 py-16 sm:px-12 lg:py-24">
-        <div className="mx-auto max-w-6xl">
-          <H2>Cómo se empieza</H2>
-          <ol className="mt-10 grid gap-8 md:grid-cols-3">
-            {STEPS.map((s, i) => (
-              <li key={s.title}>
-                <span className={`${mono.className} text-sm text-[#ff8a6e]`}>Paso {i + 1}</span>
-                <h3 className={`${display.className} mt-2 text-xl font-semibold`}>{s.title}</h3>
-                <p className="mt-2 text-white/70">{s.body}</p>
-              </li>
-            ))}
-          </ol>
-
-          <div className="mt-16 grid gap-10 border-t border-white/10 pt-12 md:grid-cols-2">
-            {ROLES.map((r) => (
-              <div key={r.title}>
-                <h3 className={`${display.className} text-2xl font-semibold`}>{r.title}</h3>
-                <ul className="mt-4 space-y-2.5 text-white/75">
-                  {r.points.map((p) => (
-                    <li key={p} className="flex gap-3">
-                      <span aria-hidden className="mt-2 h-1.5 w-1.5 shrink-0 bg-[#FF5A36]" />
-                      {p}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
           <p className="mt-10 max-w-3xl text-sm text-white/70">
             Relojes: Garmin, Polar, COROS, Suunto, Oura y WHOOP entran por Intervals.icu, que es gratis. Los datos de salud de cada deportista solo los ve el staff de su equipo, y el resumen con inteligencia artificial necesita su autorización.
           </p>

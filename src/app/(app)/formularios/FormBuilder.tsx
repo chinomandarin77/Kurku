@@ -18,11 +18,14 @@ export default function FormBuilder({
   assignedIds,
   athletes,
   groups,
+  backTo,
 }: {
   form: Pick<Form, "title" | "description" | "questions" | "assign_all" | "weekdays" | "active"> & { id: string | null };
   assignedIds: string[];
   athletes: Athlete[];
   groups: Group[];
+  /** deportista desde cuyo plan se abrió: al guardar vuelve ahí */
+  backTo?: string;
 }) {
   const [error, action, pending] = useActionState(saveForm, null);
   const [questions, setQuestions] = useState<Question[]>(form.questions);
@@ -56,6 +59,7 @@ export default function FormBuilder({
   return (
     <form action={action} className="space-y-5">
       {form.id && <input type="hidden" name="id" value={form.id} />}
+      {backTo && <input type="hidden" name="volver" value={backTo} />}
       <input type="hidden" name="questions" value={JSON.stringify(questions)} />
       {[...days].map((d) => (
         <input key={d} type="hidden" name="weekdays" value={d} />

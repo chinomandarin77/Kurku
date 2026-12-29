@@ -2,25 +2,20 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { dateInWeek, fmtDay, normalizeDays, parseExerciseList, shiftYmd, weekLabel, weekStats, nameKey } from "@/lib/plan";
+import { useEffect, useMemo, useState, useTransition } from "react";
+import { MAX_SESSIONS, dateInWeek, dayLabel, daySessions, fmtDay, normalizeDays, sessionLabel, shiftYmd, weekLabel, weekStats } from "@/lib/plan";
 import { rajdhani } from "../fonts";
-import { Card, Button, Textarea } from "../ui";
+import { Button } from "../ui";
 import { deleteWeek, saveRoutine } from "./actions";
 import CopyWeekPanel from "./CopyWeekPanel";
-import ExerciseRow from "./ExerciseRow";
 import PlanChart from "./PlanChart";
+import PlanForms from "./PlanForms";
+import SessionCard from "./SessionCard";
 import type { PlanEditorData } from "./data";
-import { WEEKDAY_SHORT, WEEKDAY_LABEL, type Days, type DayPlan, type Exercise, type InfoSection } from "./types";
+import { WEEKDAY_SHORT, WEEKDAY_LABEL, type Days, type DayPlan, type InfoSection } from "./types";
 
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]; // lunes..domingo
 const EMPTY_DAY: DayPlan = { kind: "rest", title: "Descanso" };
-const EMPTY_EX: Exercise = { name: "", sets_reps: "", note: "", weighted: true };
-const KINDS: { value: DayPlan["kind"]; label: string }[] = [
-  { value: "gym", label: "Gym" },
-  { value: "other", label: "Otra actividad" },
-  { value: "rest", label: "Descanso" },
-];
 // el día copiado vive en el navegador: se puede pegar en otra semana o en otro deportista
 const CLIP = "kurku_dia_copiado";
 
@@ -29,8 +24,7 @@ const FIELD =
 const NAV =
   "inline-flex min-h-9 items-center rounded-lg border border-line bg-surface px-3 text-sm text-ink-2 transition hover:bg-sunken hover:text-ink";
 
-const tileLabel = (d?: DayPlan) =>
-  !d ? "—" : d.kind === "gym" ? d.title || "Gym" : d.kind === "rest" ? "Libre" : d.title || "Actividad";
+const tileLabel = (d?: DayPlan) => (!d ? "—" : d.kind === "rest" ? "Libre" : dayLabel(d));
 
 export default function RoutineEditor({
   data,
@@ -58,13 +52,11 @@ export default function RoutineEditor({
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
-  const [panel, setPanel] = useState<"copy" | "list" | null>(null);
-  const [listText, setListText] = useState("");
+  const [panel, setPanel] = useState<"copy" | null>(null);
   const [undo, setUndo] = useState<{ days: Days; text: string } | null>(null);
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const [dragOver, setDragOver] = useState<number | null>(null);
   const [clip, setClip] = useState<{ day: DayPlan; from: string } | null>(null);
-  const focusRow = useRef<number | null>(null); // fila recién agregada
 
   const snapshot = JSON.stringify({ title, subtitle, days, info });
   // semana tipo nueva (plantilla): se puede guardar de inmediato
@@ -92,15 +84,7 @@ export default function RoutineEditor({
     return () => window.removeEventListener("storage", read);
   }, []);
 
-  useEffect(() => {
-    if (focusRow.current === null) return;
-    document.querySelector<HTMLInputElement>(`[data-ex-name="${focusRow.current}"]`)?.focus();
-    focusRow.current = null;
-  }, [days]);
-
   const stats = useMemo(() => weekStats(days, data.lastKg), [days, data.lastKg]);
-  const setDay = (n: number, patch: Partial<DayPlan>) =>
-    setDays((prev) => ({ ...prev, [String(n)]: { ...(prev[String(n)] ?? EMPTY_DAY), ...patch } }));
   /** cambio grande (pegar, arrastrar, quitar): se puede deshacer */
   const replaceDay = (n: number, day: DayPlan, text: string) => {
     setUndo({ days, text });
@@ -108,26 +92,14 @@ export default function RoutineEditor({
   };
 
   const d = days[String(current)] ?? EMPTY_DAY;
-  const exercises = d.exercises ?? [];
-  const mapExercises = (fn: (list: Exercise[]) => Exercise[]) =>
+  const sessions = daySessions(d);
+  const setSessions = (fn: (list: DayPlan[]) => DayPlan[]) =>
     setDays((prev) => {
-      const day = prev[String(current)] ?? EMPTY_DAY;
-      return { ...prev, [String(current)]: { ...day, exercises: fn(day.exercises ?? []) } };
+      const list = fn(daySessions(prev[String(current)] ?? EMPTY_DAY));
+      const [first, ...more] = list;
+      return { ...prev, [String(current)]: more.length ? { ...first, more } : first };
     });
-  const insertAt = (i: number, ex: Exercise) => {
-    mapExercises((l) => [...l.slice(0, i), ex, ...l.slice(i)]);
-    focusRow.current = i;
-  };
   const dayName = (n: number) => WEEKDAY_LABEL[n].toLowerCase();
-
-  function changeKind(kind: DayPlan["kind"]) {
-    if (kind === d.kind && days[String(current)]) return;
-    setDay(current, {
-      kind,
-      title: kind === "rest" ? "Descanso" : d.title === "Descanso" ? "" : d.title,
-      ...(kind === "gym" && !exercises.length ? { exercises: [{ ...EMPTY_EX }] } : {}),
-    });
-  }
 
   function copyDay() {
     const c = { day: d, from: `${dayName(current)} de ${athleteName}` };
@@ -149,18 +121,6 @@ export default function RoutineEditor({
     setDragOver(null);
   }
 
-  function addList() {
-    const found = parseExerciseList(listText);
-    if (!found.length) return;
-    replaceDay(
-      current,
-      { ...d, kind: "gym", title: d.title === "Descanso" ? "" : d.title, exercises: [...exercises.filter((e) => e.name.trim()), ...found] },
-      `Se agregaron ${found.length} ejercicios.`,
-    );
-    setListText("");
-    setPanel(null);
-  }
-
   const updateSection = (i: number, patch: Partial<InfoSection>) =>
     setInfo((prev) => prev.map((s, x) => (x === i ? { ...s, ...patch } : s)));
 
@@ -175,10 +135,11 @@ export default function RoutineEditor({
   }
 
   const url = (w: string | null) => `${path}?semana=${w ?? "tipo"}`;
-  function go(w: string | null) {
-    if (dirty && !window.confirm("Tienes cambios sin guardar. ¿Salir de esta semana sin guardarlos?")) return;
-    router.push(url(w));
+  function leave(href: string) {
+    if (dirty && !window.confirm("Tienes cambios sin guardar en este plan. ¿Salir sin guardarlos?")) return;
+    router.push(href);
   }
+  const go = (w: string | null) => leave(url(w));
 
   function resetWeek() {
     if (!week || !window.confirm(`¿Borrar el plan del ${weekLabel(week)}? Esa semana volverá a mostrar la semana tipo.`)) return;
@@ -188,8 +149,6 @@ export default function RoutineEditor({
       else window.location.reload();
     });
   }
-
-  const preview = panel === "list" ? parseExerciseList(listText) : [];
 
   return (
     <div>
@@ -247,7 +206,7 @@ export default function RoutineEditor({
           : isOwn
             ? "Esta semana tiene su propio plan."
             : isNew
-              ? "Todavía no hay plan. Elige un día, marca Gym y agrega los ejercicios."
+              ? "Todavía no hay plan. Elige un día, marca qué toca y agrega los ejercicios."
               : "Estás viendo la semana tipo. Si la cambias y guardas, queda un plan propio solo para esta semana."}
         {isOwn && (
           <button type="button" onClick={resetWeek} disabled={pending} className="ml-2 underline hover:text-bad-text">
@@ -330,117 +289,47 @@ export default function RoutineEditor({
         </p>
       )}
 
-      <Card className="mt-4">
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          <h3 className={`${rajdhani.className} mr-2 text-lg font-bold text-ink`}>
-            {WEEKDAY_LABEL[current]}
-            {week && ` ${fmtDay(dateInWeek(week, current))}`}
-          </h3>
-          <div role="radiogroup" aria-label="Tipo de día" className="inline-flex rounded-lg border border-line p-0.5 text-xs font-medium">
-            {KINDS.map((k) => (
-              <button
-                key={k.value}
-                type="button"
-                role="radio"
-                aria-checked={d.kind === k.value}
-                onClick={() => changeKind(k.value)}
-                className={`rounded-md px-3 py-1.5 transition ${d.kind === k.value ? "bg-brand-soft text-brand-text" : "text-ink-3 hover:text-ink"}`}
-              >
-                {k.label}
-              </button>
-            ))}
-          </div>
-          <span className="ml-auto flex gap-1">
-            <Button variant="ghost" size="sm" onClick={copyDay} disabled={!days[String(current)]}>
-              Copiar día
+      <div className="mt-5 flex flex-wrap items-center gap-2">
+        <h3 className={`${rajdhani.className} mr-2 text-xl font-bold text-ink`}>
+          {WEEKDAY_LABEL[current]}
+          {week && ` ${fmtDay(dateInWeek(week, current))}`}
+        </h3>
+        <span className="ml-auto flex gap-1">
+          <Button variant="ghost" size="sm" onClick={copyDay} disabled={!days[String(current)]}>
+            Copiar día
+          </Button>
+          {clip && (
+            <Button variant="ghost" size="sm" title={`Copiado: ${clip.from}`} onClick={() => replaceDay(current, clip.day, `Se pegó el ${clip.from}.`)}>
+              Pegar aquí
             </Button>
-            {clip && (
-              <Button variant="ghost" size="sm" title={`Copiado: ${clip.from}`} onClick={() => replaceDay(current, clip.day, `Se pegó el ${clip.from}.`)}>
-                Pegar aquí
-              </Button>
-            )}
-          </span>
-        </div>
-
-        {d.kind !== "rest" && (
-          <input
-            aria-label="Título del día"
-            placeholder={d.kind === "gym" ? "Título del día (ej. Piernas y core)" : "Actividad (ej. Bici suave)"}
-            value={d.title}
-            onChange={(e) => setDay(current, { title: e.target.value })}
-            className={`${FIELD} ${rajdhani.className} !px-0 text-2xl font-bold text-ink`}
-          />
-        )}
-        <input
-          aria-label={d.kind === "gym" ? "Enfoque" : "Notas"}
-          placeholder={d.kind === "gym" ? "Indicaciones del día (opcional)" : "Notas (opcional)"}
-          value={(d.kind === "gym" ? d.focus : d.notes) ?? ""}
-          onChange={(e) => setDay(current, d.kind === "gym" ? { focus: e.target.value } : { notes: e.target.value })}
-          className={`${FIELD} !px-0 mt-1 text-sm text-ink-2`}
+          )}
+        </span>
+      </div>
+      {sessions.map((x, i) => (
+        <SessionCard
+          key={`${current}-${i}-${sessions.length}`}
+          session={x}
+          index={i}
+          count={sessions.length}
+          teamId={teamId}
+          lastKg={data.lastKg}
+          onChange={(fn) => setSessions((l) => l.map((y, n) => (n === i ? fn(y) : y)))}
+          onRemove={() => {
+            setUndo({ days, text: `Se quitó la sesión ${i + 1} (${sessionLabel(x)}).` });
+            setSessions((l) => l.filter((_, n) => n !== i));
+          }}
+          onUndoable={(text) => setUndo({ days, text })}
         />
-
-        {d.kind === "gym" && (
-          <>
-            <ol className="mt-4 divide-y divide-line">
-              {exercises.map((ex, i) => (
-                <ExerciseRow
-                  key={`${week}-${current}-${i}`}
-                  ex={ex}
-                  index={i}
-                  count={exercises.length}
-                  teamId={teamId}
-                  lastKg={data.lastKg[nameKey(ex.name)]}
-                  onChange={(p) => mapExercises((l) => l.map((e, x) => (x === i ? { ...e, ...(typeof p === "function" ? p(e) : p) } : e)))}
-                  onMove={(dir) =>
-                    mapExercises((l) => {
-                      const next = [...l];
-                      [next[i], next[i + dir]] = [next[i + dir], next[i]];
-                      return next;
-                    })
-                  }
-                  onDuplicate={() => insertAt(i + 1, structuredClone(ex))}
-                  onRemove={() => {
-                    if (ex.name.trim()) setUndo({ days, text: `Se quitó ${ex.name}.` });
-                    mapExercises((l) => l.filter((_, x) => x !== i));
-                  }}
-                  onEnter={() => insertAt(i + 1, { ...EMPTY_EX })}
-                />
-              ))}
-            </ol>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <Button variant="secondary" size="sm" onClick={() => insertAt(exercises.length, { ...EMPTY_EX })}>
-                + Agregar ejercicio
-              </Button>
-              <Button variant="secondary" size="sm" aria-expanded={panel === "list"} onClick={() => setPanel(panel === "list" ? null : "list")}>
-                Pegar una lista
-              </Button>
-            </div>
-          </>
-        )}
-
-        {d.kind === "gym" && panel === "list" && (
-          <div className="mt-3 rounded-xl bg-sunken p-3">
-            <label className="block text-sm text-ink-2">
-              Pega desde Excel, WhatsApp o tus notas: un ejercicio por línea.
-              <Textarea
-                rows={5}
-                autoFocus
-                value={listText}
-                onChange={(e) => setListText(e.target.value)}
-                placeholder={"Sentadilla 4x8 80 kg descanso 90 s\nZancada 3x6 por lado 20 kg (bajar lento)\nPlancha 3x30s"}
-                className="mt-1"
-              />
-            </label>
-            <p className="mt-1 text-xs text-ink-3">En Excel, el orden de las columnas es: ejercicio, series, repeticiones, kg, descanso y nota.</p>
-            <div className="mt-2 flex items-center gap-3">
-              <Button variant="primary" size="sm" onClick={addList} disabled={!preview.length}>
-                {preview.length ? `Agregar ${preview.length} ejercicio${preview.length === 1 ? "" : "s"}` : "Agregar"}
-              </Button>
-              <span className="truncate text-xs text-ink-3">{preview.map((p) => p.name).join(", ")}</span>
-            </div>
-          </div>
-        )}
-      </Card>
+      ))}
+      {d.kind !== "rest" && sessions.length < MAX_SESSIONS && (
+        <button
+          type="button"
+          onClick={() => setSessions((l) => [...l, { kind: "other", activity: "Navegar", title: "" }])}
+          className="mt-3 min-h-11 w-full rounded-[14px] border border-dashed border-line-strong text-sm font-medium text-ink-2 transition hover:border-brand hover:text-brand-text"
+        >
+          + Añadir sesión
+        </button>
+      )}
 
       {week && <PlanChart history={data.history} week={week} stats={stats} />}
 
@@ -497,6 +386,17 @@ export default function RoutineEditor({
       >
         + Sección (Objetivo, Reglas…)
       </Button>
+
+      {data.forms && (
+        <PlanForms
+          forms={data.forms}
+          canEdit={data.canEditForms}
+          athleteId={athleteId}
+          athleteName={athleteName}
+          answersHref={`/equipos/${teamId}/${athleteId}/salud`}
+          onNew={() => leave(`/formularios/nuevo?atleta=${athleteId}`)}
+        />
+      )}
 
       <div className="sticky bottom-20 z-10 mt-8 flex items-center gap-3 rounded-xl border border-line bg-surface p-3 shadow-lg lg:bottom-4">
         <Button variant="primary" onClick={save} disabled={pending || !dirty}>
