@@ -47,7 +47,7 @@ function TargetOptions({ athletes, groups }: { athletes: Opt[]; groups: Opt[] })
 }
 
 /** Editar un evento (lo abre el staff desde la página del evento). */
-export function EditEventForm({ event, athletes, groups }: { event: EventFull; athletes: Opt[]; groups: Opt[] }) {
+export function EditEventForm({ event, athletes, groups, kinds }: { event: EventFull; athletes: Opt[]; groups: Opt[]; kinds: EventKind[] }) {
   const [msg, action, pending] = useActionState(updateEvent, null);
   const [kind, setKind] = useState<EventKind>((event.kind in EVENT_KINDS ? event.kind : "training") as EventKind);
   const target = event.group_id ? `g:${event.group_id}` : (event.athlete_id ?? "");
@@ -77,7 +77,7 @@ export function EditEventForm({ event, athletes, groups }: { event: EventFull; a
         )}
         <Field label="Tipo">
           <Select name="kind" value={kind} onChange={(e) => setKind(e.target.value as EventKind)}>
-            {Object.entries(EVENT_KINDS).map(([k, v]) => (
+            {Object.entries(EVENT_KINDS).filter(([k]) => kinds.includes(k as EventKind)).map(([k, v]) => (
               <option key={k} value={k}>{v.emoji} {v.label}</option>
             ))}
           </Select>

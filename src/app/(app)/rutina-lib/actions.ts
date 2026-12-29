@@ -2,7 +2,7 @@
 
 import { bumpKg, cleanDays, parseWeek, weeksBetween } from "@/lib/plan";
 import { revalidatePath } from "next/cache";
-import { requireUser, isStaff } from "@/lib/auth";
+import { denied, requireUser } from "@/lib/auth";
 import { loadWeeks } from "./data";
 import { cleanInfo } from "./template";
 import type { Days, InfoSection } from "./types";
@@ -12,7 +12,8 @@ type Result = { error?: string };
 /** Contexto de staff con el deportista comprobado: solo se planifica a gente del propio equipo. */
 async function planContext(athleteIds: string[]) {
   const { supabase, profile } = await requireUser();
-  if (!isStaff(profile) || !profile?.team_id) return { error: "Solo el staff puede editar el plan." } as const;
+  const no = denied(profile, "plan");
+  if (no || !profile?.team_id) return { error: no ?? "Sin equipo." } as const;
   const ids = [...new Set(athleteIds)];
   const { data } = await supabase.from("athletes").select("id").eq("team_id", profile.team_id).in("id", ids);
   if ((data?.length ?? 0) !== ids.length) return { error: "Ese deportista no es de tu equipo activo." } as const;

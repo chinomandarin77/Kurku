@@ -3,7 +3,7 @@
 import { localNow } from "@/lib/date";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireUser, isStaff } from "@/lib/auth";
+import { denied, requireUser } from "@/lib/auth";
 import { cleanQuestions, formAppliesTo, localYmd, parseAnswers, type Form } from "@/lib/forms";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -17,7 +17,8 @@ function friendly(message: string) {
 
 async function staff() {
   const ctx = await requireUser();
-  if (!isStaff(ctx.profile) || !ctx.profile?.team_id) throw new Error("Solo el staff.");
+  const no = denied(ctx.profile, "formularios");
+  if (no || !ctx.profile?.team_id) throw new Error(no ?? "Sin equipo.");
   return { ...ctx, teamId: ctx.profile.team_id };
 }
 

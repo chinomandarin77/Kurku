@@ -9,6 +9,7 @@ import BottomNav from "./BottomNav";
 import SideNav from "./SideNav";
 import SidebarFrame from "./SidebarFrame";
 import TeamSwitcher from "./TeamSwitcher";
+import { can } from "@/lib/staff-access";
 import { fetchMyTeams } from "@/lib/teams";
 import { isPlatformAdmin } from "@/lib/admin";
 
@@ -89,10 +90,12 @@ export default async function AppLayout({
       .neq("author_id", profile.id)
       .is("read_at", null),
   ]);
-  const badges = { mensajes: (dmUnread.count ?? 0) + (commentUnread.count ?? 0) };
+  // quien solo mira el calendario no responde comentarios: no se le cuentan
+  const answers = !isStaff(profile) || can(profile, "calendario", "edit");
+  const badges = { mensajes: (dmUnread.count ?? 0) + (answers ? (commentUnread.count ?? 0) : 0) };
 
   const hidden = new Set(team?.hidden_modules ?? []);
-  const { primary, more, groups } = navFor(profile.role, hidden);
+  const { primary, more, groups } = navFor(profile, hidden);
 
   const account = (up: boolean) => (
     <>
@@ -101,6 +104,7 @@ export default async function AppLayout({
         up={up}
         fullName={profile?.full_name ?? null}
         role={profile?.role}
+        title={profile?.title}
         avatarUrl={profile?.avatar_url ?? null}
       />
     </>

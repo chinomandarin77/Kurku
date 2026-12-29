@@ -3,12 +3,13 @@ import Link from "next/link";
 import { rajdhani } from "../../fonts";
 import { Badge, Empty, LinkButton } from "../../ui";
 import Avatar from "../Avatar";
+import { can } from "@/lib/staff-access";
 import { athleteHref, eventIsFor, getTeam, staffContext, teamAthletes, teamGroups } from "../data";
 
 // Vista "Todo el equipo": una tarjeta por deportista con lo del día.
 export default async function TeamOverviewPage({ params }: { params: Promise<{ teamId: string }> }) {
   const { teamId } = await params;
-  const [{ supabase }, team, athletes, groups] = await Promise.all([
+  const [{ supabase, profile }, team, athletes, groups] = await Promise.all([
     staffContext(),
     getTeam(teamId),
     teamAthletes(teamId),
@@ -44,17 +45,21 @@ export default async function TeamOverviewPage({ params }: { params: Promise<{ t
           <p className="text-sm text-ink-3">Todo el equipo</p>
           <h1 className={`${rajdhani.className} text-3xl font-bold tracking-tight`}>{team.name}</h1>
           <p className="mt-1 text-sm text-ink-2">
-            {active.length} deportista{active.length === 1 ? "" : "s"} activo{active.length === 1 ? "" : "s"} ·{" "}
-            {active.filter((a) => checked.has(a.id)).length} con check-in hoy
+            {active.length} deportista{active.length === 1 ? "" : "s"} activo{active.length === 1 ? "" : "s"}
+            {can(profile, "salud") && <> · {active.filter((a) => checked.has(a.id)).length} con check-in hoy</>}
           </p>
         </div>
         <div className="flex gap-2">
-          <LinkButton href="/calendario" size="sm">
-            Calendario del equipo
-          </LinkButton>
-          <LinkButton href={`/atletas/nuevo?volver=/equipos/${teamId}`} variant="primary" size="sm">
-            Agregar deportista
-          </LinkButton>
+          {can(profile, "calendario") && (
+            <LinkButton href="/calendario" size="sm">
+              Calendario del equipo
+            </LinkButton>
+          )}
+          {can(profile, "deportistas", "edit") && (
+            <LinkButton href={`/atletas/nuevo?volver=/equipos/${teamId}`} variant="primary" size="sm">
+              Agregar deportista
+            </LinkButton>
+          )}
         </div>
       </div>
 
@@ -82,15 +87,15 @@ export default async function TeamOverviewPage({ params }: { params: Promise<{ t
                   <div className="mt-3 flex flex-wrap gap-1.5">
                     {!a.active ? (
                       <Badge>Inactivo</Badge>
-                    ) : checked.has(a.id) ? (
+                    ) : !can(profile, "salud") ? null : checked.has(a.id) ? (
                       <Badge tone="ok">Check-in hoy ✓</Badge>
                     ) : (
                       <Badge tone="warn">Sin check-in hoy</Badge>
                     )}
-                    {withRoutine.has(a.id) ? <Badge tone="info">Con plan</Badge> : <Badge tone="neutral">Sin plan</Badge>}
+                    {!can(profile, "plan") ? null : withRoutine.has(a.id) ? <Badge tone="info">Con plan</Badge> : <Badge tone="neutral">Sin plan</Badge>}
                   </div>
                   <p className="mt-3 truncate text-xs text-ink-3">
-                    {next ? (
+                    {!can(profile, "calendario") ? null : next ? (
                       <>
                         Próximo: <span className="text-ink-2">{next.title}</span> · {fmt(next.starts_at)}
                       </>

@@ -4,6 +4,7 @@ import { todayYmd, daysAgo, wallIso } from "../src/lib/date.ts";
 import { weekStart } from "../src/lib/week.ts";
 import { loadStats } from "../src/lib/load.ts";
 import { assess, mergeDays, zonesByWeek } from "../src/lib/response.ts";
+import { accessSummary, all, can, cleanAccess, eventArea } from "../src/lib/staff-access.ts";
 import { safeNext } from "../src/lib/safe-next.ts";
 import { bumpKg, changeVsPrevious, cleanDays, dateInWeek, fmtSetsReps, normalizeExercise, parseExerciseList, parseWeek, repsNumber, weekStats, youtubeEmbed } from "../src/lib/plan.ts";
 
@@ -118,4 +119,19 @@ test("zonas de frecuencia cardíaca por semana", () => {
     { week: "2026-12-07", zones: null },
   ]);
   assert.deepEqual([...z], [["2026-12-21", [60, 180, 30]]]);
+});
+
+test("permisos del staff: null es completo, lo desconocido no da acceso", () => {
+  assert.equal(cleanAccess(null), null);
+  assert.equal(cleanAccess(all("edit")), null);
+  const a = cleanAccess({ salud: "edit", plan: "admin", calendario: "view" });
+  assert.deepEqual(a, { calendario: "view", plan: "none", salud: "edit", formularios: "none", deportistas: "view", equipo: "view" });
+  const fisio = { role: "coach", access: a };
+  assert.ok(can(fisio, eventArea("injury"), "edit"));
+  assert.ok(!can(fisio, eventArea("training"), "edit") && can(fisio, "calendario"));
+  assert.ok(!can(fisio, "plan"));
+  assert.ok(can({ role: "admin", access: a }, "plan", "edit"));
+  assert.ok(can({ role: "coach", access: null }, "plan", "edit"));
+  assert.ok(!can({ role: "athlete" }, "plan"));
+  assert.match(accessSummary(a), /No ve plan físico, formularios/);
 });

@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
-import { requireUser, isStaff } from "@/lib/auth";
+import { can } from "@/lib/staff-access";
+import { requireUser } from "@/lib/auth";
 import { FORM_TEMPLATE, type Form } from "@/lib/forms";
 import PageHead from "../../PageHead";
 import FormBuilder from "../FormBuilder";
@@ -17,7 +18,7 @@ export default async function EditFormPage({
   const { id } = await params;
   const sp = await searchParams;
   const { supabase, profile } = await requireUser();
-  if (!isStaff(profile)) redirect("/formularios");
+  if (!can(profile, "formularios", "edit")) redirect("/formularios");
   const isNew = id === "nuevo";
   if (!isNew && !UUID_RE.test(id)) notFound();
 

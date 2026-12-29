@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
-import { requireUser, isStaff } from "@/lib/auth";
+import { requireArea, requireUser, isStaff } from "@/lib/auth";
 import { deleteAthlete } from "../actions";
+import { can } from "@/lib/staff-access";
 import { rajdhani } from "../../fonts";
 import AthleteFormClient from "../AthleteFormClient";
 import TrendChart from "./TrendChart";
@@ -18,6 +19,7 @@ export default async function AthleteForm({
   // al venir desde Equipos, después de guardar se vuelve ahí
   const returnTo = volver?.startsWith("/equipos/") ? volver : undefined;
   const { supabase, user, profile } = await requireUser();
+  requireArea(profile, "deportistas", "edit");
   const staff = isStaff(profile);
 
   const isNew = id === "nuevo";
@@ -42,7 +44,7 @@ export default async function AthleteForm({
 
   return (
     <div className="max-w-2xl space-y-4">
-      {!isNew && (
+      {!isNew && (!staff || can(profile, "salud")) && (
         <Card>
           <CardHeader title="Sueño, ánimo y dolor (últimos check-ins)" hint="Tendencia" />
           <TrendChart rows={checkins ?? []} />

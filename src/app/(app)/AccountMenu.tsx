@@ -15,11 +15,13 @@ const ROLE_LABEL: Record<string, string> = {
 export default function AccountMenu({
   fullName,
   role,
+  title,
   avatarUrl,
   up = false,
 }: {
   fullName: string | null;
   role: string | undefined;
+  title?: string | null;
   avatarUrl: string | null;
   up?: boolean;
 }) {
@@ -61,7 +63,7 @@ export default function AccountMenu({
           <div className="border-b border-line px-4 py-2.5">
             <p className="truncate text-sm font-medium text-ink">{fullName}</p>
             {role && (
-              <p className="text-xs text-ink-3">{ROLE_LABEL[role] ?? role}</p>
+              <p className="text-xs text-ink-3">{title || (ROLE_LABEL[role] ?? role)}</p>
             )}
           </div>
           <Link

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { requireUser, isStaff, isAdmin } from "@/lib/auth";
+import { requireUser, isAdmin } from "@/lib/auth";
+import { can } from "@/lib/staff-access";
 import PageHead from "../PageHead";
 import TeamGallery from "./TeamGallery";
 import ModuleToggles from "./ModuleToggles";
@@ -148,7 +149,7 @@ export default async function PaginaEquipoPage({
           </Card>
         ) : (
           <>
-        {isStaff(profile) && <AnnouncementForm />}
+        {can(profile, "equipo", "edit") && <AnnouncementForm />}
 
       <ul className="space-y-3">
         {(items as Ann[] | null)?.map((a) => (
@@ -214,7 +215,7 @@ export default async function PaginaEquipoPage({
           <li>
             <Empty
               title="Todavía no hay avisos."
-              hint={isStaff(profile) ? "Publica el primero arriba." : "Cuando el staff publique algo, aparece acá."}
+              hint={can(profile, "equipo", "edit") ? "Publica el primero arriba." : "Cuando el staff publique algo, aparece acá."}
             />
           </li>
         )}

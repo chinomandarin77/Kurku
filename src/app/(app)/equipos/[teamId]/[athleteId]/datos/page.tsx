@@ -1,5 +1,6 @@
 import AthleteFormClient from "../../../../atletas/AthleteFormClient";
 import { deleteAthlete } from "../../../../atletas/actions";
+import { requireArea } from "@/lib/auth";
 import { athleteHref, getAthlete, getTeam, staffContext } from "../../../data";
 import AccessCard from "../../../AccessCard";
 import SectionHead from "../SectionHead";
@@ -13,7 +14,9 @@ export default async function AthleteDataPage({
 }) {
   const { teamId, athleteId } = await params;
   const { nuevo, correo } = await searchParams;
-  const [{ supabase }, athlete, team] = await Promise.all([staffContext(), getAthlete(teamId, athleteId), getTeam(teamId)]);
+  const [{ supabase, profile }, athlete, team] = await Promise.all([staffContext(), getAthlete(teamId, athleteId), getTeam(teamId)]);
+
+  requireArea(profile, "deportistas", "edit");
 
   // link ya generado (si la migración 0023 está aplicada y existe)
   const { data: invite } = athlete.profile_id

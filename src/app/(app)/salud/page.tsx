@@ -1,5 +1,5 @@
 import { todayYmd } from "@/lib/date";
-import { requireUser, isStaff } from "@/lib/auth";
+import { requireArea, requireUser, isStaff } from "@/lib/auth";
 import Link from "next/link";
 import AutoSync from "../AutoSync";
 import PageHead from "../PageHead";
@@ -22,6 +22,7 @@ type CheckinRow = {
 
 export default async function SaludPage() {
   const { supabase, user, profile, previewRole } = await requireUser();
+  requireArea(profile, "salud");
   const staff = isStaff(profile);
   const today = todayYmd();
 

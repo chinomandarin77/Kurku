@@ -1,4 +1,5 @@
-import { requireUser, isStaff } from "@/lib/auth";
+import { requireArea, requireUser, isStaff } from "@/lib/auth";
+import { can } from "@/lib/staff-access";
 import { addSession } from "./actions";
 import PageHead from "../PageHead";
 import ExportButton from "../ExportButton";
@@ -18,7 +19,9 @@ type Row = {
 
 export default async function EntrenamientosPage() {
   const { supabase, profile } = await requireUser();
+  requireArea(profile, "calendario");
   const staff = isStaff(profile);
+  const canEdit = can(profile, "calendario", "edit");
 
   const [{ data: sessions }, { data: athletes }] = await Promise.all([
     supabase
@@ -42,7 +45,7 @@ export default async function EntrenamientosPage() {
         )}
       </div>
 
-      {staff && (
+      {canEdit && (
         <details className="rounded-xl border border-line bg-surface p-5">
           <summary className="cursor-pointer text-sm font-medium text-brand-text">
             Añadir sesión manual

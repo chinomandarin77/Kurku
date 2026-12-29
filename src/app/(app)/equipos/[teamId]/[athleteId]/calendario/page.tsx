@@ -3,7 +3,9 @@ import Link from "next/link";
 import CalendarMonth, { type RoutineDayChip } from "../../../../calendario/CalendarMonth";
 import { loadWeeks } from "../../../../rutina-lib/data";
 import type { EventLite, EventTemplate } from "../../../../calendario/EventDialog";
-import { hasDebrief, isRangeKind } from "@/lib/events";
+import { redirect } from "next/navigation";
+import { can, canOpenCalendar } from "@/lib/staff-access";
+import { hasDebrief, isRangeKind, kindsFor } from "@/lib/events";
 import { fmtMinutes, sessionLoad } from "@/lib/load";
 import { rajdhani } from "../../../../fonts";
 import { athleteHref, eventIsFor, getAthlete, staffContext, teamAthletes, teamGroups } from "../../../data";
@@ -27,12 +29,16 @@ export default async function AthleteCalendarPage({
   const withTeam = sp.equipo !== "0";
   // planificado vs. realizado (como en Nolio)
   const view: "ambos" | "plan" | "hecho" = sp.ver === "plan" || sp.ver === "hecho" ? sp.ver : "ambos";
-  const [{ supabase }, athlete, athletes, groups] = await Promise.all([
+  const [{ supabase, profile }, athlete, athletes, groups] = await Promise.all([
     staffContext(),
     getAthlete(teamId, athleteId),
     teamAthletes(teamId),
     teamGroups(teamId),
   ]);
+
+  if (!canOpenCalendar(profile)) redirect("/dashboard");
+  const kinds = kindsFor(profile);
+  const editPlan = can(profile, "plan", "edit");
 
   const anchor = sp.d && /^\d{4}-\d{2}(-\d{2})?$/.test(sp.d) ? new Date(`${sp.d.slice(0, 7)}-01T12:00:00`) : localNow();
   const monthStart = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
@@ -153,7 +159,7 @@ export default async function AthleteCalendarPage({
     <div className="max-w-6xl">
       <SectionHead
         title="Calendario"
-        hint={`Haz click en un día para planificarle algo a ${athlete.full_name.split(" ")[0]}. Arrastra un evento o su plan físico para cambiarlo de día.`}
+        hint={!kinds.length ? undefined : `Haz click en un día para planificarle algo a ${athlete.full_name.split(" ")[0]}. Arrastra un evento o su plan físico para cambiarlo de día.`}
       />
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -198,29 +204,31 @@ export default async function AthleteCalendarPage({
           </span>
           Eventos del equipo
         </Link>
-        <NewEventButton
+        {kinds.length > 0 && <NewEventButton
+          kinds={kinds}
           day={cur === todayKey.slice(0, 7) ? todayKey : `${cur}-01`}
           athletes={athletes.filter((a) => a.active || a.id === athleteId)}
           groups={groups.map((g) => ({ id: g.id, name: g.name }))}
           templates={(templateRows ?? []) as EventTemplate[]}
           defaultAthleteId={athleteId}
-        />
+        />}
       </div>
 
       <CalendarMonth
         key={`${cur}-${athleteId}`}
         days={days}
         events={list}
-        canCreate
+        canCreate={kinds.length > 0}
+        kinds={kinds}
         athletes={athletes.filter((a) => a.active || a.id === athleteId)}
         groups={groups.map((g) => ({ id: g.id, name: g.name }))}
         templates={(templateRows ?? []) as EventTemplate[]}
         defaultAthleteId={athleteId}
         routineByDate={routineByDate}
-        planAthleteId={athleteId}
+        planAthleteId={editPlan ? athleteId : undefined}
       />
 
-      <div className="mt-4 overflow-x-auto rounded-xl border border-line bg-surface">
+      {can(profile, "calendario") && <div className="mt-4 overflow-x-auto rounded-xl border border-line bg-surface">
         <table className="w-full min-w-[520px] text-sm">
           <thead className="bg-sunken text-left text-xs text-ink-3">
             <tr>
@@ -247,10 +255,12 @@ export default async function AthleteCalendarPage({
             ))}
           </tbody>
         </table>
-      </div>
-      <p className="mt-2 text-xs text-ink-3">
-        Los recuadros punteados son su plan físico (gym u otra actividad): haz click para editarlo o arrástralo a otro día.
-      </p>
+      </div>}
+      {can(profile, "plan") && (
+        <p className="mt-2 text-xs text-ink-3">
+          Los recuadros punteados son su plan físico (gym u otra actividad): haz click para {editPlan ? "editarlo o arrástralo a otro día" : "verlo"}.
+        </p>
+      )}
     </div>
   );
 }

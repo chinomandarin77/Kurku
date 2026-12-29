@@ -1,6 +1,9 @@
 import { localNow } from "@/lib/date";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { requireUser, isStaff } from "@/lib/auth";
+import { can, canOpenCalendar } from "@/lib/staff-access";
+import { kindsFor } from "@/lib/events";
 import { rajdhani } from "../fonts";
 import CalendarMonth from "./CalendarMonth";
 import DayView from "./DayView";
@@ -36,6 +39,9 @@ export default async function CalendarioPage({
 }) {
   const { supabase, profile } = await requireUser();
   const staff = isStaff(profile);
+  if (staff && !canOpenCalendar(profile)) redirect("/dashboard");
+  // lesiones = área de salud; el resto = calendario
+  const kinds = kindsFor(profile);
   const sp = await searchParams;
   const anchor = sp.d && !Number.isNaN(Date.parse(sp.d)) ? new Date(`${sp.d.slice(0, 10)}T12:00:00`) : localNow();
   const dayView = sp.vista === "dia";
@@ -224,8 +230,9 @@ export default async function CalendarioPage({
               </Link>
             ))}
           </div>
-          {staff && (
+          {kinds.length > 0 && (
             <NewEventButton
+              kinds={kinds}
               key={newDay}
               day={newDay}
               athletes={athletes ?? []}
@@ -244,25 +251,26 @@ export default async function CalendarioPage({
         key={`${days[0].key}-${week}-${athleteFilter}`}
         days={days}
         events={list}
-        canCreate={staff}
+        canCreate={kinds.length > 0}
+        kinds={kinds}
         athletes={athletes ?? []}
         groups={groups}
         templates={templates}
         defaultAthleteId={athleteFilter || undefined}
         tall={week}
         routineByDate={routineByDate}
-        planAthleteId={staff ? (planAthlete ?? undefined) : undefined}
+        planAthleteId={can(profile, "plan", "edit") ? (planAthlete ?? undefined) : undefined}
       />
       )}
 
-      {staff && !dayView && (
+      {kinds.length > 0 && !dayView && (
         <p className="hidden text-xs text-ink-3 sm:block">
           Haz click en un día para crear un evento, o arrastra un evento para cambiarlo de día.
-          {!planAthlete && " Para ver también el plan físico, elige un deportista arriba."}
+          {!planAthlete && can(profile, "plan") && " Para ver también el plan físico, elige un deportista arriba."}
         </p>
       )}
 
-      {staff && templates.length > 0 && (
+      {can(profile, "calendario", "edit") && templates.length > 0 && (
         <details className="rounded-xl border border-line bg-surface p-5">
           <summary className="cursor-pointer text-sm font-medium text-ink-3">Plantillas guardadas ({templates.length})</summary>
           <ul className="mt-3 space-y-2 text-sm">

@@ -1,14 +1,15 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireUser, isStaff } from "@/lib/auth";
+import { denied, requireUser } from "@/lib/auth";
 
 export async function postAnnouncement(
   _prevState: string | null,
   formData: FormData,
 ) {
   const { supabase, profile } = await requireUser();
-  if (!isStaff(profile)) return "Solo staff.";
+  const no = denied(profile, "equipo");
+  if (no) return no;
 
   const body = String(formData.get("body") || "").trim();
   const attachment_urls = formData

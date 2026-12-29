@@ -1,4 +1,5 @@
 import { localNow } from "@/lib/date";
+import { can, eventArea } from "@/lib/staff-access";
 // Tipos de evento del calendario (migración 0025).
 
 export const EVENT_KINDS = {
@@ -44,3 +45,6 @@ export function daysUntil(iso: string, today = localNow()) {
   const b = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
   return Math.round((b - a) / 86400000);
 }
+
+/** Tipos de evento que este miembro del staff puede crear y editar. */
+export const kindsFor = (p: Parameters<typeof can>[0]) => (Object.keys(EVENT_KINDS) as EventKind[]).filter((k) => can(p, eventArea(k), "edit"));

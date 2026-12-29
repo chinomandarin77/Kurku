@@ -12,7 +12,7 @@ import WelcomeModal from "../WelcomeModal";
 import { Card, CardHeader, Empty } from "../ui";
 import { dotClass } from "../calendario/eventColors";
 import PanelEditor from "./PanelEditor";
-import { DEFAULT_WIDGETS, isWidget, type WidgetId } from "./widgets";
+import { DEFAULT_WIDGETS, PANEL_WIDGETS, canUseWidget, isWidget, type WidgetId } from "./widgets";
 
 type Ev = {
   id: string; kind: string; title: string; starts_at: string; ends_at: string | null; all_day: boolean | null;
@@ -116,7 +116,7 @@ export default async function StaffPanel({
   const targeted = (e: Ev) => athletes.filter((a) => appliesToAthlete(e, a.id, groupsOf(a.id)));
 
   const saved = ((prefs.data?.widgets ?? []) as string[]).filter(isWidget);
-  const widgets: WidgetId[] = prefs.data ? saved : DEFAULT_WIDGETS;
+  const widgets: WidgetId[] = (prefs.data ? saved : DEFAULT_WIDGETS).filter((id) => canUseWidget(profile, id));
 
   // ── datos derivados ──
   const dayOf = (e: Ev) => e.starts_at.slice(0, 10);
@@ -443,14 +443,14 @@ export default async function StaffPanel({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <PageHead eyebrow={team.data?.name ?? "Tu equipo"} title="Panel" />
         <div className="mb-6 flex flex-1 justify-end">
-          <PanelEditor current={widgets} />
+          <PanelEditor current={widgets} available={PANEL_WIDGETS.map((w) => w.id).filter((id) => canUseWidget(profile, id))} />
         </div>
       </div>
       {cards.length ? (
         <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2 [&>*]:min-w-0">{cards}</div>
       ) : (
         <Card>
-          <Empty title="Tu panel está vacío." hint="Usa “Editar panel” para elegir qué quieres ver." />
+          <Empty title="Tu panel está vacío." hint="Usa “Editar panel” para elegir qué quieres ver, o entra a Equipos para ver a cada deportista." />
         </Card>
       )}
     </div>

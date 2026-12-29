@@ -2,6 +2,8 @@ import { localNow } from "@/lib/date";
 import { Card, CardHeader, Empty } from "../../../../ui";
 import TrendChart from "../../../../atletas/[id]/TrendChart";
 import { MOOD, SLEEP, SORE, scaleWord } from "../../../../salud/scale";
+import { redirect } from "next/navigation";
+import { can } from "@/lib/staff-access";
 import { getAthlete, staffContext } from "../../../data";
 import SectionHead from "../SectionHead";
 import { answerText, formAppliesTo, localYmd, weekdaysLabel, type Answers, type Form } from "@/lib/forms";
@@ -24,7 +26,10 @@ export default async function AthleteHealthPage({
   params: Promise<{ teamId: string; athleteId: string }>;
 }) {
   const { teamId, athleteId } = await params;
-  const [{ supabase }, athlete] = await Promise.all([staffContext(), getAthlete(teamId, athleteId)]);
+  const [{ supabase, profile }, athlete] = await Promise.all([staffContext(), getAthlete(teamId, athleteId)]);
+  const health = can(profile, "salud");
+  const canForms = can(profile, "formularios");
+  if (!health && !canForms) redirect("/dashboard");
   const { data } = await supabase
     .from("health_checkins")
     .select("checkin_date, sleep_hours, sleep_quality, mood, soreness_overall, muscle_pain, notes")
@@ -44,7 +49,7 @@ export default async function AthleteHealthPage({
       .order("response_date", { ascending: false })
       .limit(200),
   ]);
-  const formsReady = !formsRes.error;
+  const formsReady = !formsRes.error && canForms;
   const assigned = new Set((asg ?? []).map((a) => `${a.form_id}:${a.athlete_id}`));
   const myForms = ((formsRes.data ?? []) as Form[]).filter(
     (f) => f.assign_all || assigned.has(`${f.id}:${athleteId}`),
@@ -67,9 +72,9 @@ export default async function AthleteHealthPage({
         <Card>
           <CardHeader
             title="Formularios"
-            hint="Los que armaste tú. Se piden los días elegidos."
+            hint="Se piden los días elegidos."
             action={
-              <LinkButton href="/formularios" size="sm">
+              can(profile, "formularios", "edit") && <LinkButton href="/formularios" size="sm">
                 Gestionar
               </LinkButton>
             }
@@ -131,6 +136,7 @@ export default async function AthleteHealthPage({
         </Card>
       )}
 
+      {health && <>
       <Card>
         <CardHeader title="Check-in de salud · tendencia" hint="Últimos 30 check-ins" />
         <TrendChart rows={rows.slice(0, 30).reverse()} />
@@ -173,6 +179,7 @@ export default async function AthleteHealthPage({
           </table>
         )}
       </Card>
+      </>}
     </div>
   );
 }

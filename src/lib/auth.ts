@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "./supabase/server";
+import { can, cleanAccess, type Area, type StaffAccess } from "./staff-access";
 
 export const PREVIEW_ROLES = ["coach", "fisico", "nutricionista", "athlete"] as const;
 const PREVIEW_COOKIE = "kurku_preview_role";
@@ -12,6 +13,10 @@ export type Profile = {
   full_name: string | null;
   avatar_url: string | null;
   bio: string | null;
+  /** título en el staff ("Fisio", "Coach de agua"…) */
+  title?: string | null;
+  /** permisos por área; null = completo (ver staff-access.ts) */
+  access?: StaffAccess | null;
 };
 
 /** Usuario + profile, o redirige a /login. */
@@ -30,6 +35,18 @@ export async function requireUser() {
 
   if (profileError) {
     console.error("[kurku] requireUser profile fetch failed", profileError);
+  }
+
+  // permisos que eligió el administrador (migración 0032; sin ella, completo)
+  if (profile?.team_id && profile.role !== "admin" && profile.role !== "athlete") {
+    const { data: m } = await supabase
+      .from("team_members")
+      .select("title, access")
+      .eq("team_id", profile.team_id)
+      .eq("profile_id", user.id)
+      .maybeSingle();
+    profile.title = (m?.title as string | null) ?? null;
+    profile.access = cleanAccess(m?.access);
   }
 
   // vista previa: solo el admin real puede "verse" como otro rol, y solo
@@ -60,3 +77,14 @@ export const isStaff = (p?: Profile | null) =>
   p?.role === "nutricionista";
 
 export const isAdmin = (p?: Profile | null) => p?.role === "admin";
+
+/** Para páginas del staff: si no puede ver el área, vuelve al panel. */
+export function requireArea(profile: Profile | null | undefined, area: Area, level: "view" | "edit" = "view") {
+  if (isStaff(profile) && !can(profile, area, level)) redirect("/dashboard");
+}
+
+/** Mensaje si el staff no puede editar el área; null si puede. */
+export function denied(profile: Profile | null | undefined, area: Area): string | null {
+  if (!isStaff(profile) || !profile?.team_id) return "Solo el staff puede hacer esto.";
+  return can(profile, area, "edit") ? null : "Tu perfil no tiene permiso para editar esto. Pídeselo al administrador del equipo.";
+}

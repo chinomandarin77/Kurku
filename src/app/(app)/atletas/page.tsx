@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { requireUser, isStaff } from "@/lib/auth";
+import { requireUser } from "@/lib/auth";
+import { can } from "@/lib/staff-access";
 import PageHead from "../PageHead";
 import ExportButton from "../ExportButton";
 import { Card, LinkButton, Empty } from "../ui";
@@ -19,7 +20,7 @@ export default async function AtletasPage() {
     .select("id, full_name, boat_class, weight_kg, active")
     .order("full_name");
 
-  const staff = isStaff(profile);
+  const staff = can(profile, "deportistas", "edit");
 
   return (
     <div className="space-y-6">

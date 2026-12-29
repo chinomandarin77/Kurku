@@ -7,7 +7,7 @@ import { PLAN_LABEL } from "./planTypes";
 import { chipClass, dotClass } from "./eventColors";
 import { moveEvent } from "./actions";
 import { movePlanDay } from "../rutina-lib/actions";
-import { isRangeKind } from "@/lib/events";
+import { isRangeKind, type EventKind } from "@/lib/events";
 import { fmtDay, shiftYmd } from "@/lib/plan";
 
 type Day = { key: string; num: number; inMonth: boolean; isToday: boolean };
@@ -55,6 +55,7 @@ export default function CalendarMonth({
   defaultAthleteId,
   routineByDate,
   planAthleteId,
+  kinds,
   tall = false,
 }: {
   days: Day[];
@@ -70,6 +71,8 @@ export default function CalendarMonth({
   routineByDate?: Record<string, RoutineDayChip>;
   /** deportista dueño de ese plan: el staff puede arrastrarlo a otro día */
   planAthleteId?: string;
+  /** tipos de evento que puede crear y mover (según sus permisos); por defecto, todos */
+  kinds?: EventKind[];
   /** vista semana: casillas altas y más eventos por día */
   tall?: boolean;
 }) {
@@ -129,7 +132,7 @@ export default function CalendarMonth({
         }
       : { draggable: false };
   // las sesiones libres (log:…) no son eventos: no se mueven
-  const canMove = (e: EventLite) => canCreate && !e.id.startsWith("log:");
+  const canMove = (e: EventLite) => canCreate && !e.id.startsWith("log:") && (!kinds || kinds.includes(e.kind as EventKind));
 
   // ── elegir días para crear ──
   const sel = useMemo(() => {
@@ -289,7 +292,7 @@ export default function CalendarMonth({
                     <Link
                       href={routine.href}
                       onPointerDown={(ev) => ev.stopPropagation()}
-                      {...dragProps({ type: "plan", from: d.key, label: routine.label }, canCreate && !!planAthleteId)}
+                      {...dragProps({ type: "plan", from: d.key, label: routine.label }, !!planAthleteId)}
                       title={`Plan físico: ${routine.label}`}
                       className="pointer-events-auto relative truncate rounded-md border border-dashed border-line-strong bg-surface px-2 py-0.5 text-xs text-ink-2 transition hover:border-brand hover:text-brand-text"
                     >
@@ -310,6 +313,7 @@ export default function CalendarMonth({
           groups={groups}
           templates={templates}
           defaultAthleteId={defaultAthleteId}
+          kinds={kinds}
           onClose={() => setRange(null)}
           onSaved={() => setRange(null)}
         />

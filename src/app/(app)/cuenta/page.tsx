@@ -1,4 +1,5 @@
 import { requireUser } from "@/lib/auth";
+import { accessSummary } from "@/lib/staff-access";
 import { signOut } from "../actions";
 import { rajdhani } from "../fonts";
 import ProfileForm from "./ProfileForm";
@@ -44,7 +45,8 @@ export default async function CuentaPage({ searchParams }: { searchParams: Promi
     <div className="max-w-md space-y-6">
       <div>
         <h2 className={`${rajdhani.className} text-2xl font-bold`}>Mi cuenta</h2>
-        <p className="mt-1 text-sm text-brand-text">{ROLE_LABEL[profile?.role ?? ""] ?? ""}</p>
+        <p className="mt-1 text-sm text-brand-text">{profile?.title || (ROLE_LABEL[profile?.role ?? ""] ?? "")}</p>
+        {profile?.access && <p className="mt-1 text-xs text-ink-3">Tus permisos en este equipo: {accessSummary(profile.access)}.</p>}
       </div>
 
       <Card className="space-y-4">

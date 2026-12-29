@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireUser, isStaff } from "@/lib/auth";
+import { can } from "@/lib/staff-access";
 import { SLEEP, MOOD, SORE, scaleWord } from "@/app/(app)/salud/scale";
 
 function toCsv(rows: Record<string, unknown>[]): string {
@@ -28,6 +29,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ type: s
   const { supabase, profile } = await requireUser();
   if (!isStaff(profile)) {
     return NextResponse.json({ error: "Solo staff." }, { status: 403 });
+  }
+  const area = ({ atletas: "deportistas", entrenamientos: "calendario", salud: "salud" } as const)[type as "atletas"];
+  if (area && !can(profile, area)) {
+    return NextResponse.json({ error: "Tu perfil no tiene acceso a estos datos." }, { status: 403 });
   }
   const teamId = profile!.team_id;
 

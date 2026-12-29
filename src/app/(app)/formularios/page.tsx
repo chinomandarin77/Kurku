@@ -1,6 +1,7 @@
 import { localNow } from "@/lib/date";
 import Link from "next/link";
-import { requireUser, isStaff } from "@/lib/auth";
+import { requireArea, requireUser, isStaff } from "@/lib/auth";
+import { can } from "@/lib/staff-access";
 import { answerText, formAppliesTo, localYmd, weekdaysLabel, type Answers, type Form } from "@/lib/forms";
 import PageHead from "../PageHead";
 import { Badge, Card, Empty, LinkButton } from "../ui";
@@ -12,6 +13,8 @@ type Resp = { form_id: string; athlete_id: string; answers: Answers };
 
 export default async function FormulariosPage({ searchParams }: { searchParams: Promise<{ guardado?: string }> }) {
   const { supabase, user, profile } = await requireUser();
+  requireArea(profile, "formularios");
+  const canEdit = can(profile, "formularios", "edit");
   const sp = await searchParams;
   const today = localYmd();
   const weekday = localNow().getDay();
@@ -90,9 +93,11 @@ export default async function FormulariosPage({ searchParams }: { searchParams: 
           title="Formularios"
           subtitle="Tus propias encuestas: eliges las preguntas, los días y quién las responde."
         />
-        <LinkButton href="/formularios/nuevo" variant="primary" size="sm" className="mb-6">
-          Nuevo formulario
-        </LinkButton>
+        {canEdit && (
+          <LinkButton href="/formularios/nuevo" variant="primary" size="sm" className="mb-6">
+            Nuevo formulario
+          </LinkButton>
+        )}
       </div>
 
       {sp.guardado && <p className="rounded-lg bg-ok-soft px-3 py-2 text-sm text-ok-text">Formulario guardado.</p>}
@@ -101,9 +106,9 @@ export default async function FormulariosPage({ searchParams }: { searchParams: 
         <Card>
           <Empty
             title="Todavía no tienes formularios."
-            hint="Empieza con la plantilla de wellness diario y ajústala a tu equipo."
+            hint={canEdit ? "Empieza con la plantilla de wellness diario y ajústala a tu equipo." : undefined}
             action={
-              <LinkButton href="/formularios/nuevo?plantilla=1" variant="primary" size="sm">
+              canEdit && <LinkButton href="/formularios/nuevo?plantilla=1" variant="primary" size="sm">
                 Usar plantilla
               </LinkButton>
             }
@@ -125,14 +130,14 @@ export default async function FormulariosPage({ searchParams }: { searchParams: 
                 </div>
                 <div className="flex items-center gap-2">
                   {!f.active && <Badge>Pausado</Badge>}
-                  <form action={setFormActive}>
+                  {canEdit && <form action={setFormActive}>
                     <input type="hidden" name="id" value={f.id} />
                     <input type="hidden" name="active" value={f.active ? "0" : "1"} />
                     <button className="rounded-lg px-2.5 py-1.5 text-sm text-ink-3 hover:bg-sunken hover:text-ink">{f.active ? "Pausar" : "Activar"}</button>
-                  </form>
-                  <LinkButton href={`/formularios/${f.id}`} size="sm">
+                  </form>}
+                  {canEdit && <LinkButton href={`/formularios/${f.id}`} size="sm">
                     Editar
-                  </LinkButton>
+                  </LinkButton>}
                 </div>
               </div>
 

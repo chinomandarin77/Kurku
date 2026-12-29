@@ -17,11 +17,22 @@ function Submit() {
   );
 }
 
-export default function AcceptForm({ token }: { token: string }) {
+export default function AcceptForm({ token, askName }: { token: string; askName: boolean }) {
   const [error, action] = useActionState(claimStaffInvite, null);
   return (
     <form action={action} className="space-y-3">
       <input type="hidden" name="token" value={token} />
+      {askName && (
+        <input
+          name="full_name"
+          required
+          maxLength={80}
+          autoComplete="name"
+          aria-label="Tu nombre"
+          placeholder="Tu nombre y apellido"
+          className="w-full border border-white/15 bg-black/30 px-4 py-3 text-sm text-white placeholder:text-white/30"
+        />
+      )}
       <input
         type="password"
         name="password"

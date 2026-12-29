@@ -1,4 +1,5 @@
 import type { Profile } from "@/lib/auth";
+import { can, canOpenCalendar } from "@/lib/staff-access";
 
 // Herramientas que el admin puede prender/apagar en el nav del equipo.
 // Las que no están acá (Página del equipo, Panel, Miembros) van siempre.
@@ -50,10 +51,20 @@ const S = {
 const ALWAYS = new Set(["equipos", "miembros", "cuenta"]);
 
 export function navFor(
-  role: Profile["role"],
+  profile: Pick<Profile, "role" | "access">,
   hidden: Set<string>
 ): { primary: NavItem[]; more: NavItem[]; groups: NavGroup[] } {
-  const drop = (items: NavItem[]) => items.filter((i) => ALWAYS.has(i.key) || !hidden.has(i.key));
+  const { role } = profile;
+  const allowed = (key: string) =>
+    role === "athlete" ||
+    (key === "calendario"
+      ? canOpenCalendar(profile)
+      : key === "rutina"
+        ? can(profile, "plan")
+        : key === "salud" || key === "formularios"
+          ? can(profile, key)
+          : true);
+  const drop = (items: NavItem[]) => items.filter((i) => (ALWAYS.has(i.key) || !hidden.has(i.key)) && allowed(i.key));
 
   if (role === "athlete") {
     const primary = drop(ATHLETE_PRIMARY);

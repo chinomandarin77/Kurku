@@ -7,7 +7,7 @@ import type { HistoryWeek } from "./data";
 const fmt = (n: number) => Math.round(n).toLocaleString("es-PE");
 
 /** Volumen e intensidad planificados, semana a semana. `stats` es lo que hay en pantalla, aunque no esté guardado. */
-export default function PlanChart({ history, week, stats }: { history: HistoryWeek[]; week: string; stats: WeekStats }) {
+export default function PlanChart({ history, week, stats, live = true }: { history: HistoryWeek[]; week: string; stats: WeekStats; /** dentro del editor */ live?: boolean }) {
   const weeks = history.map((h) => (h.ws === week ? { ...h, stats: stats.exercises ? stats : null } : h));
   const at = weeks.findIndex((h) => h.ws === week);
 
@@ -19,7 +19,7 @@ export default function PlanChart({ history, week, stats }: { history: HistoryWe
 
   return (
     <Card className="mt-5">
-      <CardHeader title="Carga planificada" hint="Se actualiza mientras editas. Compara con el promedio de hasta 4 semanas anteriores con plan." />
+      <CardHeader title="Carga planificada" hint={`${live ? "Se actualiza mientras editas. " : ""}Compara con el promedio de hasta 4 semanas anteriores con plan.`} />
       <div className="grid gap-6 md:grid-cols-3">
         {metrics.map((m) => {
           const vals = weeks.map((h) => (h.stats ? m.value(h.stats) : null));

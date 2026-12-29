@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireUser, isAdmin } from "@/lib/auth";
 import { isMissingFunction } from "@/lib/teams";
+import { cleanAccess, type StaffAccess } from "@/lib/staff-access";
 import { sendMagicLink } from "@/lib/invite-email";
 
 export async function removeMember(formData: FormData) {
@@ -73,15 +74,52 @@ export async function setMemberRole(formData: FormData) {
 
 const STAFF_ROLES = ["coach", "fisico", "nutricionista", "admin"];
 
-/** Invita por correo a un coach / preparador físico / nutricionista (migración 0029). */
-export async function inviteStaff(email: string, role: string): Promise<{ ok?: true; error?: string }> {
+/** Invita al staff por correo con su título y sus permisos (migraciones 0029 y 0032). */
+export async function inviteStaff(input: {
+  email: string;
+  role: string;
+  title: string;
+  access: StaffAccess | null;
+}): Promise<{ ok?: true; error?: string }> {
   const { supabase, profile } = await requireUser();
   if (!isAdmin(profile)) return { error: "Solo el administrador puede invitar." };
-  const mail = email.trim().toLowerCase();
+  const mail = String(input.email).trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) return { error: "El correo no parece válido." };
-  if (!STAFF_ROLES.includes(role)) return { error: "Rol inválido." };
-  const { data: token, error } = await supabase.rpc("create_team_invite", { p_email: mail, p_role: role });
-  if (error || !token) return { error: error?.message ?? "No se pudo crear la invitación." };
+  if (!STAFF_ROLES.includes(input.role)) return { error: "Rol inválido." };
+  const { data: token, error } = await supabase.rpc("create_team_invite", {
+    p_email: mail,
+    p_role: input.role,
+    p_title: String(input.title ?? "").trim().slice(0, 40),
+    p_access: cleanAccess(input.access),
+  });
+  if (error || !token) return { error: error ? friendly(error) : "No se pudo crear la invitación." };
+  revalidatePath("/equipo/miembros");
   const r = await sendMagicLink(mail, `/invitacion/${token}`);
   return r.ok ? { ok: true } : { error: r.error };
+}
+
+const friendly = (e: { code?: string; message: string }) =>
+  isMissingFunction(e) ? "Falta aplicar la migración 0032_staff_access.sql en la base." : e.message;
+
+/** Cambia el título y los permisos de alguien del staff. */
+export async function setMemberAccess(id: string, title: string, access: StaffAccess | null): Promise<{ ok?: true; error?: string }> {
+  const { supabase, profile } = await requireUser();
+  if (!isAdmin(profile)) return { error: "Solo el administrador puede cambiar permisos." };
+  const { error } = await supabase.rpc("set_member_access", {
+    p_profile_id: id,
+    p_title: String(title ?? "").trim().slice(0, 40),
+    p_access: cleanAccess(access),
+  });
+  if (error) return { error: friendly(error) };
+  revalidatePath("/equipo/miembros");
+  return { ok: true };
+}
+
+/** Anula una invitación que todavía no se aceptó: su enlace deja de servir. */
+export async function cancelInvite(fd: FormData) {
+  const { supabase, profile } = await requireUser();
+  if (!isAdmin(profile)) throw new Error("Solo el administrador.");
+  const { error } = await supabase.rpc("cancel_team_invite", { p_id: String(fd.get("id") || "") });
+  if (error) throw new Error(friendly(error));
+  revalidatePath("/equipo/miembros");
 }

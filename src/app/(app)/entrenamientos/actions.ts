@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireUser, isStaff } from "@/lib/auth";
+import { denied, requireUser } from "@/lib/auth";
 
 function int(v: FormDataEntryValue | null) {
   const n = parseInt(String(v ?? ""), 10);
@@ -10,7 +10,8 @@ function int(v: FormDataEntryValue | null) {
 
 export async function addSession(formData: FormData) {
   const { supabase, profile } = await requireUser();
-  if (!isStaff(profile)) throw new Error("Solo staff.");
+  const no = denied(profile, "calendario");
+  if (no) throw new Error(no);
 
   const minutes = int(formData.get("minutes"));
   const row = {

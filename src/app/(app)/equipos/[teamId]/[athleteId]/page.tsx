@@ -6,6 +6,8 @@ import { MOOD, SLEEP, SORE, scaleWord } from "../../../salud/scale";
 import { ageFrom, athleteHref, eventIsFor, getAthlete, staffContext, teamGroups } from "../../data";
 import SectionHead from "./SectionHead";
 import WeeklySummaryCard from "./WeeklySummaryCard";
+import { can } from "@/lib/staff-access";
+import { canSee } from "../../sections";
 import { weekStart } from "@/lib/week";
 import { loadResponse } from "../../../sesiones/response-data";
 import { ResponseSummary } from "../../../sesiones/ResponseCard";
@@ -27,8 +29,11 @@ export default async function AthleteSummaryPage({
   params: Promise<{ teamId: string; athleteId: string }>;
 }) {
   const { teamId, athleteId } = await params;
-  const [{ supabase }, a, groups] = await Promise.all([staffContext(), getAthlete(teamId, athleteId), teamGroups(teamId)]);
+  const [{ supabase, profile }, a, groups] = await Promise.all([staffContext(), getAthlete(teamId, athleteId), teamGroups(teamId)]);
   const today = todayYmd();
+  const calendar = can(profile, "calendario");
+  const health = can(profile, "salud");
+  const cross = calendar && health; // cruce de carga y descanso, y resumen con IA
 
   const [{ data: summaryRow }, { data: consentRow }] = await Promise.all([
     supabase.from("weekly_summaries").select("summary").eq("athlete_id", athleteId).eq("week_start", weekStart()).maybeSingle(),
@@ -51,7 +56,7 @@ export default async function AthleteSummaryPage({
     supabase.from("routines").select("title, updated_at").eq("athlete_id", athleteId).maybeSingle(),
   ]);
 
-  const response = await loadResponse(supabase, athleteId, teamId, eventIsFor(athleteId, groups));
+  const response = cross ? await loadResponse(supabase, athleteId, teamId, eventIsFor(athleteId, groups)) : null;
   const rows = (checkins ?? []) as Checkin[];
   const myGroups = groups.filter((g) => g.athlete_ids.includes(athleteId));
   const groupName = new Map(groups.map((g) => [g.id, g.name]));
@@ -80,6 +85,7 @@ export default async function AthleteSummaryPage({
       <SectionHead title="Resumen" />
 
       <div className="grid gap-4 xl:grid-cols-2">
+        {response && <>
         <div className="xl:col-span-2">
           <ResponseSummary data={response} action={more(href("carga"), "Ver semanas")} />
         </div>
@@ -92,9 +98,10 @@ export default async function AthleteSummaryPage({
             consent={!!consentRow?.granted}
           />
         </Card>
+        </>}
 
         <Card>
-          <CardHeader title="Datos" action={more(href("datos"), "Editar")} />
+          <CardHeader title="Datos" action={canSee(profile, "datos") && more(href("datos"), "Editar")} />
           <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-4 xl:grid-cols-2">
             {facts.map(([k, v]) => (
               <div key={k}>
@@ -106,7 +113,7 @@ export default async function AthleteSummaryPage({
           {a.notes && <p className="mt-4 whitespace-pre-line border-t border-line pt-3 text-sm text-ink-2">{a.notes}</p>}
         </Card>
 
-        <Card>
+        {health && <Card>
           <CardHeader
             title="Último check-in"
             hint={last ? (last.checkin_date === today ? "Hoy" : fmtDay(`${last.checkin_date}T12:00:00Z`)) : undefined}
@@ -137,9 +144,9 @@ export default async function AthleteSummaryPage({
               </div>
             </dl>
           )}
-        </Card>
+        </Card>}
 
-        <Card>
+        {canSee(profile, "calendario") && <Card>
           <CardHeader title="Próximos eventos" action={more(href("calendario"), "Calendario")} />
           {!upcoming.length ? (
             <Empty title="Nada planificado." />
@@ -158,10 +165,10 @@ export default async function AthleteSummaryPage({
               ))}
             </ul>
           )}
-        </Card>
+        </Card>}
 
-        <Card>
-          <CardHeader title="Plan físico" action={more(href("rutina"), routine ? "Editar" : "Crear")} />
+        {can(profile, "plan") && <Card>
+          <CardHeader title="Plan físico" action={more(href("rutina"), !can(profile, "plan", "edit") ? "Ver" : routine ? "Editar" : "Crear")} />
           {routine ? (
             <p className="text-sm text-ink-2">
               <span className="font-medium text-ink">{routine.title}</span>
@@ -173,12 +180,12 @@ export default async function AthleteSummaryPage({
           ) : (
             <Empty title="Todavía no tiene plan físico." />
           )}
-        </Card>
+        </Card>}
 
-        <Card className="xl:col-span-2">
+        {health && <Card className="xl:col-span-2">
           <CardHeader title="Sueño, ánimo y dolor" hint="Últimos check-ins" />
           <TrendChart rows={[...rows].reverse()} />
-        </Card>
+        </Card>}
       </div>
     </div>
   );

@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser, isStaff } from "@/lib/auth";
-import { PRIORITIES, appliesToAthlete, daysUntil, hasDebrief, isRangeKind, isUuid, kindLabel } from "@/lib/events";
+import { can, eventArea } from "@/lib/staff-access";
+import { PRIORITIES, appliesToAthlete, daysUntil, hasDebrief, isRangeKind, isUuid, kindLabel, kindsFor } from "@/lib/events";
 import { FEELING, fmtMinutes, sessionLoad } from "@/lib/load";
 import { rajdhani } from "../../fonts";
 import { Card, CardHeader, Badge } from "../../ui";
@@ -28,9 +29,11 @@ export default async function EventDetailPage({
   if (!isUuid(id)) notFound();
   const { supabase, user, profile } = await requireUser();
   const staff = isStaff(profile);
+  const answers = can(profile, "calendario", "edit"); // comenta y marca sesiones como vistas
 
   const { data: event } = await supabase.from("events").select("*").eq("id", id).maybeSingle<EventDetail>();
   if (!event) notFound();
+  const canEdit = can(profile, eventArea(event.kind), "edit");
 
   const back = sp.volver && /^\/(equipos\/|calendario|mensajes$|sesiones$|dashboard$)/.test(sp.volver) ? sp.volver : "/calendario";
   const debrief = hasDebrief(event.kind);
@@ -163,7 +166,7 @@ export default async function EventDetailPage({
       {/* ── Staff: quién la hizo, hilos y herramientas ── */}
       {staff && (
         <>
-          {(debrief || comments.length > 0) && (
+          {(debrief || comments.length > 0) && can(profile, "calendario") && (
             <Card>
               <CardHeader
                 title="Deportistas"
@@ -192,7 +195,7 @@ export default async function EventDetailPage({
                           {log &&
                             (log.coach_seen_at ? (
                               <span className="text-xs text-ok-text">Vista ✓</span>
-                            ) : (
+                            ) : answers && (
                               <form action={markSeen}>
                                 <input type="hidden" name="id" value={log.id} />
                                 <button className="rounded-lg border border-line px-2.5 py-1 text-xs font-semibold text-ink-2 hover:border-ok hover:text-ok-text">
@@ -200,19 +203,19 @@ export default async function EventDetailPage({
                                 </button>
                               </form>
                             ))}
-                          <Link
+                          {(answers || total > 0) && <Link
                             href={`/calendario/${id}?atleta=${a.id}${sp.volver ? `&volver=${encodeURIComponent(sp.volver)}` : ""}`}
                             scroll={false}
                             className={`text-xs hover:underline ${unread ? "font-semibold text-brand-text" : "text-ink-3"}`}
                           >
                             💬 {unread ? `${unread} nuevo${unread === 1 ? "" : "s"}` : total || "Comentar"}
-                          </Link>
+                          </Link>}
                         </span>
                       </div>
                       {log?.notes && <p className="mt-1 text-sm text-ink-2">“{log.notes}”</p>}
                       {open && (
                         <div className="mt-3 rounded-xl border border-line bg-canvas p-3">
-                          <CommentThread eventId={id} athleteId={a.id} meId={user.id} athleteProfileId={a.profile_id} athleteName={a.full_name} comments={thread} />
+                          <CommentThread eventId={id} athleteId={a.id} meId={user.id} athleteProfileId={a.profile_id} athleteName={a.full_name} comments={thread} readOnly={!answers} />
                         </div>
                       )}
                     </li>
@@ -223,11 +226,12 @@ export default async function EventDetailPage({
             </Card>
           )}
 
+          {canEdit && <>
           <Card>
             <details>
               <summary className={`${rajdhani.className} cursor-pointer text-lg font-bold`}>Editar</summary>
               <div className="mt-4">
-                <EditEventForm event={event} athletes={opts.athletes} groups={opts.groups} />
+                <EditEventForm event={event} athletes={opts.athletes} groups={opts.groups} kinds={kindsFor(profile)} />
               </div>
             </details>
           </Card>
@@ -241,16 +245,17 @@ export default async function EventDetailPage({
           </Card>
 
           <div className="flex flex-wrap items-center gap-4 text-sm">
-            <form action={saveAsTemplate}>
+            {answers && <form action={saveAsTemplate}>
               <input type="hidden" name="id" value={id} />
               <button className="text-brand-text hover:underline">Guardar como plantilla</button>
-            </form>
+            </form>}
             <form action={deleteEvent}>
               <input type="hidden" name="id" value={id} />
               <input type="hidden" name="volver" value={back} />
               <button className="text-bad-text hover:underline">Eliminar evento</button>
             </form>
           </div>
+          </>}
         </>
       )}
     </div>

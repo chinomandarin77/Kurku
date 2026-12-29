@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireUser, isStaff } from "@/lib/auth";
+import { denied, requireUser, isStaff } from "@/lib/auth";
 import { sendAthleteInvite } from "@/lib/invite-email";
 
 /** Solo rutas internas de la vista de equipos; cualquier otra cosa vuelve a /atletas. */
@@ -19,7 +19,11 @@ function num(v: FormDataEntryValue | null) {
 export async function saveAthlete(_prevState: string | null, formData: FormData) {
   const { supabase, profile } = await requireUser();
   const id = String(formData.get("id") || "");
-  if (!isStaff(profile) && id === "nuevo") return "Solo staff.";
+  // el deportista puede editar la suya (RLS); el staff necesita permiso
+  if (isStaff(profile) || id === "nuevo") {
+    const no = denied(profile, "deportistas");
+    if (no) return no;
+  }
   const birthdate = String(formData.get("birthdate") || "").trim();
   const row = {
     team_id: profile!.team_id,
@@ -59,7 +63,8 @@ export async function saveAthlete(_prevState: string | null, formData: FormData)
 
 export async function deleteAthlete(formData: FormData) {
   const { supabase, profile } = await requireUser();
-  if (!isStaff(profile)) throw new Error("Solo staff.");
+  const no = denied(profile, "deportistas");
+  if (no) throw new Error(no);
   const id = String(formData.get("id") || "");
   const { error } = await supabase.from("athletes").delete().eq("id", id);
   if (error) throw new Error(error.message);

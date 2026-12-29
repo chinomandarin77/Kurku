@@ -15,6 +15,7 @@ export default function CommentThread({
   athleteProfileId,
   athleteName,
   comments,
+  readOnly = false,
 }: {
   eventId: string;
   athleteId: string;
@@ -23,6 +24,8 @@ export default function CommentThread({
   athleteProfileId: string | null;
   athleteName: string;
   comments: CommentRow[];
+  /** staff que solo puede ver el calendario */
+  readOnly?: boolean;
 }) {
   const router = useRouter();
   const [text, setText] = useState("");
@@ -64,7 +67,7 @@ export default function CommentThread({
       ) : (
         <p className="mb-3 text-sm text-ink-3">Todavía no hay comentarios sobre esta sesión.</p>
       )}
-      <form onSubmit={send} className="flex items-end gap-2">
+      {!readOnly && <form onSubmit={send} className="flex items-end gap-2">
         <textarea
           rows={1}
           value={text}
@@ -76,7 +79,7 @@ export default function CommentThread({
         <Button type="submit" variant="primary" disabled={pending || !text.trim()}>
           Enviar
         </Button>
-      </form>
+      </form>}
       {error && <p role="alert" className="mt-1 text-sm text-bad-text">{error}</p>}
     </div>
   );

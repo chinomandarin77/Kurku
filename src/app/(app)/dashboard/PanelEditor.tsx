@@ -7,11 +7,11 @@ import { PANEL_WIDGETS, type WidgetId } from "./widgets";
 import { savePanel } from "./actions";
 
 /** "Editar panel": elegir qué tarjetas se ven y en qué orden. */
-export default function PanelEditor({ current }: { current: WidgetId[] }) {
+export default function PanelEditor({ current, available }: { current: WidgetId[]; available: WidgetId[] }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   // visibles en su orden, y después las ocultas
-  const initial = [...current, ...PANEL_WIDGETS.map((w) => w.id).filter((id) => !current.includes(id))];
+  const initial = [...current, ...available.filter((id) => !current.includes(id))];
   const [order, setOrder] = useState<WidgetId[]>(initial);
   const [on, setOn] = useState<Set<WidgetId>>(new Set(current));
   const [error, setError] = useState<string | null>(null);

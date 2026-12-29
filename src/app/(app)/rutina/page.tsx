@@ -1,7 +1,8 @@
 import { todayYmd } from "@/lib/date";
 import { nameKey, parseWeek } from "@/lib/plan";
 import { weekStart } from "@/lib/week";
-import { requireUser, isStaff } from "@/lib/auth";
+import { requireArea, requireUser, isStaff } from "@/lib/auth";
+import { can } from "@/lib/staff-access";
 import PageHead from "../PageHead";
 import { Card, Empty, LinkButton } from "../ui";
 import AthleteRoutineView from "../rutina-lib/AthleteRoutineView";
@@ -13,6 +14,7 @@ export default async function RutinaPage({ searchParams }: { searchParams: Promi
   const { supabase, user, profile } = await requireUser();
   const staff = isStaff(profile);
 
+  requireArea(profile, "plan");
   if (staff) {
     const { data: athletes } = await supabase
       .from("athletes")
@@ -21,7 +23,7 @@ export default async function RutinaPage({ searchParams }: { searchParams: Promi
 
     return (
       <div className="space-y-6">
-        <PageHead eyebrow="Físico" title="Plan físico" subtitle="Elige un deportista para armar su semana." />
+        <PageHead eyebrow="Físico" title="Plan físico" subtitle={can(profile, "plan", "edit") ? "Elige un deportista para armar su semana." : "Elige un deportista para ver su semana."} />
         <Card>
           {!athletes?.length ? (
             <Empty title="Todavía no hay atletas en el equipo." />

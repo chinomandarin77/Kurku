@@ -3,7 +3,8 @@
 import { todayYmd } from "@/lib/date";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireUser, isStaff } from "@/lib/auth";
+import { denied, requireUser, isStaff } from "@/lib/auth";
+import { eventArea } from "@/lib/staff-access";
 import { isEventKind, isRangeKind, isUuid, parseTarget } from "@/lib/events";
 import { isEventColor } from "./eventColors";
 
@@ -60,12 +61,13 @@ function eventFields(fd: FormData) {
  */
 export async function addEvents(formData: FormData): Promise<{ error?: string }> {
   const { supabase, profile } = await requireUser();
-  if (!isStaff(profile)) return { error: "Solo staff puede crear eventos." };
 
   const from = str(formData, "date_from");
   const to = str(formData, "date_to") || from;
   const time = str(formData, "time");
   const fields = eventFields(formData);
+  const no = denied(profile, eventArea(String(fields.kind)));
+  if (no) return { error: no };
   if (!fields.title) return { error: "Falta el título." };
   if (!DATE_RE.test(from) || !DATE_RE.test(to) || to < from) return { error: "Revisa las fechas." };
   if (time && !TIME_RE.test(time)) return { error: "Hora inválida." };
@@ -90,7 +92,7 @@ export async function addEvents(formData: FormData): Promise<{ error?: string }>
   const { error } = await supabase.from("events").insert(rows);
   if (error) return { error: friendly(error.message) };
 
-  if (formData.get("save_template") === "on") {
+  if (formData.get("save_template") === "on" && !denied(profile, "calendario")) {
     const { error: tErr } = await supabase.from("event_templates").insert({
       team_id: profile!.team_id,
       title: fields.title,
@@ -108,12 +110,20 @@ export async function addEvents(formData: FormData): Promise<{ error?: string }>
   return {};
 }
 
+/** Tipo de un evento del equipo y si el usuario puede editarlo (lesiones = salud). */
+async function editable(ctx: Awaited<ReturnType<typeof requireUser>>, id: string): Promise<string | null> {
+  const { data } = await ctx.supabase.from("events").select("kind").eq("id", id).eq("team_id", ctx.profile?.team_id ?? "").maybeSingle();
+  return data ? denied(ctx.profile, eventArea(data.kind)) : "El evento ya no existe.";
+}
+
 export async function updateEvent(_prev: string | null, fd: FormData): Promise<string | null> {
-  const { supabase, profile } = await requireUser();
-  if (!isStaff(profile)) return "Solo staff.";
+  const ctx = await requireUser();
+  const { supabase, profile } = ctx;
   const id = str(fd, "id");
   if (!isUuid(id)) return "Evento inválido.";
   const fields = eventFields(fd);
+  const no = (await editable(ctx, id)) ?? denied(profile, eventArea(String(fields.kind)));
+  if (no) return no;
   if (!fields.title) return "Falta el título.";
   const date = str(fd, "date");
   const dateTo = str(fd, "date_to");
@@ -151,10 +161,11 @@ export async function updateEvent(_prev: string | null, fd: FormData): Promise<s
 /** Mueve un evento `days` días (arrastrar en el calendario). Conserva hora y duración. */
 export async function moveEvent(id: string, days: number): Promise<{ error?: string }> {
   const { supabase, profile } = await requireUser();
-  if (!isStaff(profile)) return { error: "Solo el staff puede mover eventos." };
   if (!isUuid(id) || !Number.isInteger(days) || !days || Math.abs(days) > 400) return { error: "Movimiento inválido." };
-  const { data: ev } = await supabase.from("events").select("starts_at, ends_at").eq("id", id).eq("team_id", profile!.team_id).maybeSingle();
+  const { data: ev } = await supabase.from("events").select("kind, starts_at, ends_at").eq("id", id).eq("team_id", profile!.team_id).maybeSingle();
   if (!ev) return { error: "El evento ya no existe." };
+  const no = denied(profile, eventArea(ev.kind));
+  if (no) return { error: no };
   const shift = (iso: string) => new Date(Date.parse(iso) + days * 864e5).toISOString();
   const { error } = await supabase
     .from("events")
@@ -167,10 +178,12 @@ export async function moveEvent(id: string, days: number): Promise<{ error?: str
 }
 
 export async function deleteEvent(fd: FormData) {
-  const { supabase, profile } = await requireUser();
-  if (!isStaff(profile)) throw new Error("Solo staff.");
+  const ctx = await requireUser();
+  const { supabase, profile } = ctx;
   const id = str(fd, "id");
   if (!isUuid(id)) return;
+  const no = await editable(ctx, id);
+  if (no) throw new Error(no);
   const { error } = await supabase.from("events").delete().eq("id", id).eq("team_id", profile!.team_id);
   if (error) throw new Error(error.message);
   refresh();
@@ -184,11 +197,12 @@ export async function deleteEvent(fd: FormData) {
  */
 export async function replicateEvent(_prev: string | null, fd: FormData): Promise<string | null> {
   const { supabase, profile } = await requireUser();
-  if (!isStaff(profile)) return "Solo staff.";
   const id = str(fd, "id");
   if (!isUuid(id)) return "Evento inválido.";
   const { data: ev, error: readErr } = await supabase.from("events").select("*").eq("id", id).eq("team_id", profile!.team_id).maybeSingle();
   if (readErr || !ev) return "No se encontró el evento.";
+  const no = denied(profile, eventArea(ev.kind));
+  if (no) return no;
 
   const weeks = Math.min(26, Math.max(0, Number(str(fd, "weeks")) || 0));
   const date = str(fd, "date");
@@ -231,7 +245,8 @@ export async function replicateEvent(_prev: string | null, fd: FormData): Promis
 
 export async function saveAsTemplate(fd: FormData) {
   const { supabase, profile } = await requireUser();
-  if (!isStaff(profile)) throw new Error("Solo staff.");
+  const no = denied(profile, "calendario");
+  if (no) throw new Error(no);
   const id = str(fd, "id");
   if (!isUuid(id)) return;
   const { data: ev } = await supabase.from("events").select("*").eq("id", id).eq("team_id", profile!.team_id).maybeSingle();
@@ -253,7 +268,8 @@ export async function saveAsTemplate(fd: FormData) {
 
 export async function deleteTemplate(fd: FormData) {
   const { supabase, profile } = await requireUser();
-  if (!isStaff(profile)) throw new Error("Solo staff.");
+  const no = denied(profile, "calendario");
+  if (no) throw new Error(no);
   const id = str(fd, "id");
   if (!isUuid(id)) return;
   await supabase.from("event_templates").delete().eq("id", id).eq("team_id", profile!.team_id);
@@ -326,7 +342,7 @@ export async function deleteLog(fd: FormData) {
 /** El coach marca una sesión como vista. */
 export async function markSeen(fd: FormData) {
   const { supabase, profile } = await requireUser();
-  if (!isStaff(profile)) return;
+  if (denied(profile, "calendario")) return;
   const id = str(fd, "id");
   if (!isUuid(id)) return;
   await supabase.from("session_logs").update({ coach_seen_at: new Date().toISOString() }).eq("id", id).eq("team_id", profile!.team_id);
@@ -337,6 +353,8 @@ export async function addComment(eventId: string, athleteId: string, body: strin
   const { supabase, user, profile } = await requireUser();
   const text = body.trim().slice(0, 4000);
   if (!text || !isUuid(eventId) || !isUuid(athleteId) || !profile?.team_id) return { error: "Mensaje vacío." };
+  const no = isStaff(profile) ? denied(profile, "calendario") : null;
+  if (no) return { error: no };
   const { error } = await supabase
     .from("event_comments")
     .insert({ team_id: profile.team_id, event_id: eventId, athlete_id: athleteId, author_id: user.id, body: text });

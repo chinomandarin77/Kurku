@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 import NavIcon from "../NavIcon";
 import { rajdhani } from "../fonts";
 import Avatar from "./Avatar";
-import { ATHLETE_SECTIONS, isSection } from "./sections";
+import { ATHLETE_SECTIONS, isSection, type AthleteSection } from "./sections";
 import { switchTeam } from "./actions";
 import type { AthleteLite, GroupLite, TeamLite } from "./data";
 
@@ -132,11 +132,14 @@ export function AthletesColumn({
   athletes,
   groups = [],
   showBack,
+  canEdit,
 }: {
   team: TeamLite;
   athletes: AthleteLite[];
   groups?: GroupLite[];
   showBack: boolean;
+  /** puede crear deportistas y grupos */
+  canEdit: boolean;
 }) {
   const segs = useSelectedLayoutSegments();
   const groupsOpen = segs[0] === "grupos";
@@ -173,7 +176,7 @@ export function AthletesColumn({
         icon="atletas"
         title="Deportistas"
         action={
-          <Link
+          canEdit && <Link
             href={`/atletas/nuevo?volver=/equipos/${team.id}`}
             title="Agregar deportista"
             aria-label="Agregar deportista"
@@ -230,7 +233,7 @@ export function AthletesColumn({
             <span className="text-xs tabular-nums text-ink-3">{athletes.length}</span>
           </Link>
         </li>
-        <li>
+        {canEdit && <li>
           <Link href={`/equipos/${team.id}/grupos`} aria-current={groupsOpen ? "true" : undefined} className={rowClass(groupsOpen)}>
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sunken text-ink-2">
               <NavIcon name="grupos" className="h-4 w-4" />
@@ -238,7 +241,7 @@ export function AthletesColumn({
             <span className="min-w-0 flex-1 truncate">Grupos</span>
             <span className="text-xs tabular-nums text-ink-3">{groups.length || ""}</span>
           </Link>
-        </li>
+        </li>}
         <li aria-hidden className="mx-4 my-1.5 border-t border-line" />
         {list.map((a) => {
           const active = a.id === activeAthlete;
@@ -266,9 +269,9 @@ export function AthletesColumn({
         {!athletes.length && (
           <li className="px-4 py-6 text-sm text-ink-3">
             Este equipo no tiene deportistas.{" "}
-            <Link href={`/atletas/nuevo?volver=/equipos/${team.id}`} className="text-brand-text underline-offset-2 hover:underline">
+            {canEdit && <Link href={`/atletas/nuevo?volver=/equipos/${team.id}`} className="text-brand-text underline-offset-2 hover:underline">
               Agregar el primero
-            </Link>
+            </Link>}
           </li>
         )}
         {athletes.length > 0 && !list.length && (
@@ -284,9 +287,12 @@ export function AthletesColumn({
 export function AthleteSectionsColumn({
   teamId,
   athlete,
+  allowed,
 }: {
   teamId: string;
   athlete: AthleteLite;
+  /** secciones que permite su perfil */
+  allowed: AthleteSection[];
 }) {
   const segs = useSelectedLayoutSegments();
   const current = isSection(segs[0]) ? segs[0] : null;
@@ -315,7 +321,7 @@ export function AthleteSectionsColumn({
 
       {/* móvil: pestañas horizontales · escritorio: lista vertical */}
       <ul className="flex gap-1 overflow-x-auto px-3 pb-2 lg:flex-1 lg:flex-col lg:gap-0 lg:overflow-y-auto lg:px-0 lg:py-2">
-        {ATHLETE_SECTIONS.map((s) => {
+        {ATHLETE_SECTIONS.filter((s) => allowed.includes(s.seg)).map((s) => {
           const active = s.seg === current;
           const href = s.seg ? `${base}/${s.seg}` : base;
           return (

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireUser } from "@/lib/auth";
+import { denied, requireUser } from "@/lib/auth";
 import { sendAthleteInvite } from "@/lib/invite-email";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -51,8 +51,8 @@ export async function emailAthleteInvite(athleteId: string, email: string): Prom
 
 async function staffTeam() {
   const ctx = await requireUser();
-  const role = ctx.profile?.role;
-  if (!ctx.profile?.team_id || role === "athlete") throw new Error("Solo el staff.");
+  const no = denied(ctx.profile, "deportistas");
+  if (no || !ctx.profile?.team_id) throw new Error(no ?? "Sin equipo.");
   return { ...ctx, teamId: ctx.profile.team_id };
 }
 

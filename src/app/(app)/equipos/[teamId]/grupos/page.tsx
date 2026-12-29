@@ -1,6 +1,7 @@
 import { rajdhani } from "../../../fonts";
 import { Button, Card, Empty } from "../../../ui";
-import { getTeam, teamAthletes, teamGroups } from "../../data";
+import { requireArea } from "@/lib/auth";
+import { getTeam, staffContext, teamAthletes, teamGroups } from "../../data";
 import { deleteGroup, saveGroup } from "../../actions";
 import NewGroupForm from "./NewGroupForm";
 
@@ -8,6 +9,8 @@ import NewGroupForm from "./NewGroupForm";
 // en el calendario y asignar formularios a varios deportistas de una vez.
 export default async function GruposPage({ params }: { params: Promise<{ teamId: string }> }) {
   const { teamId } = await params;
+  const { profile } = await staffContext();
+  requireArea(profile, "deportistas", "edit");
   const [team, athletes, groups] = await Promise.all([getTeam(teamId), teamAthletes(teamId), teamGroups(teamId)]);
   const active = athletes.filter((a) => a.active);
 

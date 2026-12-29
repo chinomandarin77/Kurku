@@ -36,7 +36,7 @@ Las rutas de la primera tabla son carpetas dentro de `src/app/(app)/`; los núme
 | Mensajes | `mensajes/` | `direct_messages` | 0012 |
 | Noticias (RSS externo, sin base) | `noticias/` | — | — |
 | Página del equipo, anuncios, galería, módulos | `pagina-equipo/` | `teams`, `announcements`, `announcement-files`, `team-gallery` | 0009_team_gallery, 0010_announcement_files, 0011_team_modules |
-| Miembros, roles, invitar staff | `equipo/`, `src/app/invitacion/`, `src/lib/invite-email.ts` | `profiles`, `team_members` | 0007, 0016, 0022, 0029 |
+| Miembros, roles, invitar staff, permisos por área (`can`, `requireArea`, `denied`) | `equipo/`, `src/app/invitacion/`, `src/lib/invite-email.ts`, `src/lib/staff-access.ts`, `src/lib/auth.ts` | `profiles`, `team_members`, `team_invites` | 0007, 0016, 0022, 0029, 0032 |
 | Mi cuenta, relojes (Intervals.icu, WHOOP), consentimiento IA | `cuenta/`, `AutoSync.tsx`, `src/lib/wearables.ts`, `src/app/api/whoop/` | `profiles`, `avatars`, `integrations`, `recovery_daily` | 0007, 0008, 0015, 0026, 0031 |
 
 ## Transversal (rutas desde la raíz)

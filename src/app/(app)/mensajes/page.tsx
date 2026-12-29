@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requireUser, isStaff } from "@/lib/auth";
+import { can } from "@/lib/staff-access";
 import { rajdhani } from "../fonts";
 import PageHead from "../PageHead";
 import Composer from "./Composer";
@@ -41,8 +42,9 @@ export default async function MensajesPage({
     .order("created_at", { ascending: false })
     .limit(30);
   type Unread = { id: string; event_id: string; athlete_id: string; body: string; events: { title: string } | null; athletes: { full_name: string } | null };
+  const answers = !isStaff(profile) || can(profile, "calendario", "edit");
   const sessionThreads = [
-    ...new Map(((unreadComments ?? []) as unknown as Unread[]).map((c) => [`${c.event_id}:${c.athlete_id}`, c])).values(),
+    ...new Map(((answers ? unreadComments ?? [] : []) as unknown as Unread[]).map((c) => [`${c.event_id}:${c.athlete_id}`, c])).values(),
   ];
 
   const [{ data: members }, { data: messages }] = await Promise.all([
@@ -58,6 +60,11 @@ export default async function MensajesPage({
       .or(`sender_id.eq.${user.id},recipient_id.eq.${user.id}`)
       .order("created_at"),
   ]);
+
+  // títulos del staff ("Fisio", "Coach de agua"…); el deportista ve el rol
+  const { data: titleRows } = isStaff(profile) ? await supabase.rpc("team_members_list") : { data: null };
+  const titleOf = new Map(((titleRows ?? []) as { id: string; title?: string | null }[]).map((t) => [t.id, t.title]));
+  const roleOf = (m: Member) => titleOf.get(m.id) || (ROLE_LABEL[m.role] ?? m.role);
 
   const byMember = new Map<string, Member>();
   for (const m of (members as Member[] | null) ?? []) byMember.set(m.id, m);
@@ -128,7 +135,7 @@ export default async function MensajesPage({
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-ink">{c.full_name || "—"}</span>
-                  <span className="block text-xs text-ink-3">{ROLE_LABEL[c.role] ?? c.role}</span>
+                  <span className="block text-xs text-ink-3">{roleOf(c)}</span>
                 </span>
                 {n > 0 && (
                   <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-strong px-1 text-[10px] font-bold text-white">
@@ -152,7 +159,7 @@ export default async function MensajesPage({
             <>
               <div className="border-b border-line px-4 py-3">
                 <p className={`${rajdhani.className} text-base font-bold text-ink`}>{active.full_name}</p>
-                <p className="text-xs text-ink-3">{ROLE_LABEL[active.role] ?? active.role}</p>
+                <p className="text-xs text-ink-3">{roleOf(active)}</p>
               </div>
 
               <div className="flex-1 space-y-2 overflow-y-auto p-4">

@@ -4,6 +4,7 @@ import { daysAgo, todayYmd } from "@/lib/date";
 import Anthropic from "@anthropic-ai/sdk";
 import { revalidatePath } from "next/cache";
 import { eventIsFor, staffContext, teamGroups, getAthlete } from "../../data";
+import { can } from "@/lib/staff-access";
 import { loadStats } from "@/lib/load";
 import { loadResponse } from "../../../sesiones/response-data";
 import { weekStart } from "@/lib/week";
@@ -20,7 +21,8 @@ export async function generateWeeklySummary(
   if (!process.env.ANTHROPIC_API_KEY) {
     return { error: "Falta configurar la clave de IA (ANTHROPIC_API_KEY) en Vercel." };
   }
-  const { supabase } = await staffContext();
+  const { supabase, profile } = await staffContext();
+  if (!can(profile, "calendario") || !can(profile, "salud")) return { error: "El resumen usa datos de carga y de salud: tu perfil no ve las dos áreas." };
   const athlete = await getAthlete(teamId, athleteId);
 
   const { data: consent } = await supabase

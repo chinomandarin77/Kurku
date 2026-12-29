@@ -18,6 +18,11 @@ export async function claimStaffInvite(_prev: string | null, fd: FormData): Prom
   }
   const { error } = await supabase.rpc("claim_team_invite", { p_token: token });
   if (error) return error.message;
+  const name = String(fd.get("full_name") || "").trim().slice(0, 80);
+  if (name) {
+    const { data } = await supabase.auth.getUser();
+    if (data.user) await supabase.from("profiles").update({ full_name: name }).eq("id", data.user.id);
+  }
   revalidatePath("/", "layout");
   redirect("/dashboard?welcome=1");
 }

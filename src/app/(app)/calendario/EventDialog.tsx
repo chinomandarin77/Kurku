@@ -49,6 +49,7 @@ export default function EventDialog({
   groups = [],
   templates = [],
   defaultAthleteId,
+  kinds,
   onClose,
   onSaved,
 }: {
@@ -60,6 +61,8 @@ export default function EventDialog({
   templates?: EventTemplate[];
   /** atleta elegido de entrada en "Para" (vista de un deportista) */
   defaultAthleteId?: string;
+  /** tipos que puede crear (según sus permisos); por defecto, todos */
+  kinds?: EventKind[];
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -68,7 +71,7 @@ export default function EventDialog({
   const [to, setTo] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const [kind, setKind] = useState<EventKind>("training");
+  const [kind, setKind] = useState<EventKind>(kinds?.[0] ?? "training");
   const formRef = useRef<HTMLFormElement>(null);
   const range1 = isRangeKind(kind);
 
@@ -124,7 +127,7 @@ export default function EventDialog({
       const res = await addEvents(data);
       if (res.error) return setError(res.error);
       form.reset();
-      setKind("training");
+      setKind(kinds?.[0] ?? "training");
       onSaved();
     });
   }
@@ -155,7 +158,7 @@ export default function EventDialog({
             </button>
           </div>
 
-          {templates.length > 0 && (
+          {templates.length > 0 && (!kinds || kinds.includes("training")) && (
             <Select aria-label="Usar una plantilla" defaultValue="" onChange={(e) => applyTemplate(e.target.value)}>
               <option value="">Usar una plantilla…</option>
               {templates.map((t) => (
@@ -173,7 +176,7 @@ export default function EventDialog({
             <legend className="sr-only">Tipo</legend>
             <input type="hidden" name="kind" value={kind} />
             <div className="flex flex-wrap gap-1.5">
-              {Object.entries(EVENT_KINDS).map(([k, v]) => (
+              {Object.entries(EVENT_KINDS).filter(([k]) => !kinds || kinds.includes(k as EventKind)).map(([k, v]) => (
                 <button
                   key={k}
                   type="button"
@@ -297,10 +300,12 @@ export default function EventDialog({
             </div>
           </fieldset>
 
-          <label className="flex items-center gap-2 text-ink-2">
-            <input type="checkbox" name="save_template" />
-            Guardar también como plantilla para reutilizarla
-          </label>
+          {(!kinds || kinds.includes("training")) && (
+            <label className="flex items-center gap-2 text-ink-2">
+              <input type="checkbox" name="save_template" />
+              Guardar también como plantilla para reutilizarla
+            </label>
+          )}
 
             </div>
           </details>

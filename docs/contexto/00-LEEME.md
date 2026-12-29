@@ -105,3 +105,14 @@ Depende de Vicente:
 1. Correos: poner un SMTP propio en Supabase → Authentication → SMTP. Sin eso, Supabase limita los envíos y puede no entregar a deportistas.
 2. `ANTHROPIC_API_KEY` en Vercel, para el resumen con IA.
 3. WHOOP directo (opcional): crear la app en developer.whoop.com con la URL de retorno `https://<dominio>/api/whoop/callback` y poner `WHOOP_CLIENT_ID` y `WHOOP_CLIENT_SECRET` en Vercel. Mientras no estén, el botón no aparece y WHOOP entra por Intervals.icu.
+
+## Permisos del staff (29 dic 2026)
+
+**Migración 0032 (`0032_staff_access`) PENDIENTE de aplicar** en la base real; va antes que el código.
+
+- En Miembros, el administrador añade co-coaches, coach de agua, preparador físico, nutricionista, fisioterapeuta, supervisor u otro perfil, y elige por área: no ve, solo ve o puede editar. Se cambia cuando quiera.
+- Áreas: calendario y carga, plan físico, salud y lesiones, formularios, fichas y grupos, página del equipo.
+- `team_members.access` en null = acceso completo: el staff que ya estaba sigue igual. Los permisos se cumplen en la base (políticas `sa_*`, restrictivas), no solo en pantalla.
+- Una tabla nueva con datos del equipo necesita su política `sa_*` y su área en `src/lib/staff-access.ts`.
+- Las lesiones son del área de salud aunque estén en el calendario. El resumen con IA pide ver calendario y salud.
+- No incluido: limitar a alguien a ciertos deportistas o grupos. Nombre, peso, fecha de nacimiento y notas de la ficha los puede leer todo el equipo (viene de antes).

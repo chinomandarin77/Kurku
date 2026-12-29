@@ -1,7 +1,8 @@
 import { AthletesColumn } from "../Columns";
 import { switchTeam } from "../actions";
 import { rajdhani } from "../../fonts";
-import { getTeam, myTeams, teamAthletes, teamGroups } from "../data";
+import { can } from "@/lib/staff-access";
+import { getTeam, myTeams, staffContext, teamAthletes, teamGroups } from "../data";
 
 // Columna 2 (Deportistas del equipo elegido).
 export default async function TeamLayout({
@@ -12,7 +13,8 @@ export default async function TeamLayout({
   params: Promise<{ teamId: string }>;
 }) {
   const { teamId } = await params;
-  const [team, athletes, teams, groups] = await Promise.all([
+  const [{ profile }, team, athletes, teams, groups] = await Promise.all([
+    staffContext(),
     getTeam(teamId),
     teamAthletes(teamId),
     myTeams(),
@@ -39,7 +41,7 @@ export default async function TeamLayout({
 
   return (
     <>
-      <AthletesColumn team={team} athletes={athletes} groups={groups} showBack={teams.length > 1} />
+      <AthletesColumn team={team} athletes={athletes} groups={groups} showBack={teams.length > 1} canEdit={can(profile, "deportistas", "edit")} />
       {children}
     </>
   );
