@@ -26,12 +26,12 @@ export default function AthleteFormClient({
         {id === "nuevo" && (
           <ClientField
             name="email"
-            label="Correo del deportista (le llegará una invitación para entrar)"
+            label="Correo del deportista (le llega su invitación al guardar)"
             type="email"
             defaultValue=""
           />
         )}
-        <ClientField name="boat_class" label="Clase (ILCA 4 / 6 / 7)" defaultValue={athlete.boat_class} />
+        <ClientField name="boat_class" label="Categoría o posición (ej. ILCA 6, sub-17, lateral)" defaultValue={athlete.boat_class} />
         <ClientField
           name="birthdate"
           label="Nacimiento"

@@ -3,7 +3,8 @@ import { signOut } from "../actions";
 import { rajdhani } from "../fonts";
 import ProfileForm from "./ProfileForm";
 import PasswordForm from "./PasswordForm";
-import IntervalsForm from "./IntervalsForm";
+import Wearables from "./Wearables";
+import { whoopReady } from "@/lib/wearables";
 import CalendarFeed from "./CalendarFeed";
 import AiConsent from "./AiConsent";
 import { Card, SectionTitle } from "../ui";
@@ -16,12 +17,13 @@ const ROLE_LABEL: Record<string, string> = {
   athlete: "Atleta",
 };
 
-export default async function CuentaPage() {
+export default async function CuentaPage({ searchParams }: { searchParams: Promise<{ whoop?: string }> }) {
+  const { whoop } = await searchParams;
   const { supabase, user, profile } = await requireUser();
 
   const { data: integ } = await supabase
     .from("integrations")
-    .select("intervals_athlete_id, intervals_api_key, last_synced_at")
+    .select("*")
     .eq("profile_id", user.id)
     .maybeSingle();
 
@@ -76,17 +78,16 @@ export default async function CuentaPage() {
 
       {profile?.role === "athlete" && (
         <Card className="space-y-4">
-          <div>
-            <SectionTitle
-              hint="Trae tus entrenamientos de los últimos 60 días a Kurku. Tu API key está en intervals.icu → Settings → Developer."
-            >
-              Intervals.icu
-            </SectionTitle>
-          </div>
-          <IntervalsForm
-            athleteId={integ?.intervals_athlete_id ?? ""}
-            apiKey={integ?.intervals_api_key ?? ""}
+          <span id="reloj" className="block scroll-mt-20" />
+          <SectionTitle hint="Tu sueño, tu pulso y tus entrenamientos llegan solos a tu preparador.">Sueño y reloj</SectionTitle>
+          <Wearables
+            intervalsId={integ?.intervals_athlete_id ?? ""}
+            hasIntervalsKey={!!integ?.intervals_api_key}
+            whoopConnected={!!integ?.whoop_access_token}
+            whoopReady={whoopReady()}
+            whoopResult={whoop === "ok" || whoop === "error" ? whoop : null}
             lastSyncedAt={integ?.last_synced_at ?? null}
+            lastError={integ?.last_error ?? null}
           />
         </Card>
       )}

@@ -1,8 +1,8 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireUser, isAdmin } from "@/lib/auth";
 import { isMissingFunction } from "@/lib/teams";
 import PageHead from "../../PageHead";
-import TeamInvite from "../../atletas/TeamInvite";
 import StaffInvite from "./StaffInvite";
 import { removeMember, setMemberRole } from "../actions";
 import { Card, Select, Button } from "../../ui";
@@ -43,7 +43,14 @@ export default async function MiembrosPage() {
     <div className="max-w-lg space-y-6">
       <PageHead eyebrow="Staff · Atletas" title="Miembros del equipo" />
 
-      {profile?.team_id && <TeamInvite supabase={supabase} teamId={profile.team_id} />}
+      <Card>
+        <p className="text-sm text-ink-2">
+          Los deportistas entran solo con tu invitación: crea su ficha con su correo y les llega el acceso.{" "}
+          <Link href={`/atletas/nuevo?volver=/equipos/${profile!.team_id}`} className="font-semibold text-brand-text hover:underline">
+            Añadir deportista
+          </Link>
+        </p>
+      </Card>
 
       <StaffInvite />
 

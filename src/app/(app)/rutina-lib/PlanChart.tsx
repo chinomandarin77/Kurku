@@ -1,10 +1,10 @@
 import { changeVsPrevious, fmtDay, weekLabel, type WeekStats } from "@/lib/plan";
 import { Card, CardHeader } from "../ui";
 import { rajdhani } from "../fonts";
+import WeekBars from "../WeekBars";
 import type { HistoryWeek } from "./data";
 
 const fmt = (n: number) => Math.round(n).toLocaleString("es-PE");
-const W = 300, H = 92;
 
 /** Volumen e intensidad planificados, semana a semana. `stats` es lo que hay en pantalla, aunque no esté guardado. */
 export default function PlanChart({ history, week, stats }: { history: HistoryWeek[]; week: string; stats: WeekStats }) {
@@ -25,8 +25,6 @@ export default function PlanChart({ history, week, stats }: { history: HistoryWe
           const vals = weeks.map((h) => (h.stats ? m.value(h.stats) : null));
           const cur = vals[at] ?? null;
           const change = changeVsPrevious(cur, vals.slice(0, at));
-          const max = Math.max(1, ...vals.map((v) => v ?? 0));
-          const bar = W / weeks.length;
           return (
             <div key={m.key}>
               <p className="text-sm font-semibold text-ink">{m.title}</p>
@@ -37,32 +35,16 @@ export default function PlanChart({ history, week, stats }: { history: HistoryWe
               <p className="text-xs text-ink-2">
                 {change == null ? "Sin semanas anteriores para comparar" : change === 0 ? "Igual que antes" : `${change > 0 ? "▲ +" : "▼ "}${change} % vs. antes`}
               </p>
-              <svg viewBox={`0 0 ${W} ${H + 16}`} role="img" aria-label={`${m.title} por semana`} className="mt-2 w-full">
-                {weeks.map((h, i) => {
-                  const v = vals[i];
-                  const bh = v ? Math.max(3, (v / max) * H) : 0;
-                  return (
-                    <g key={h.ws}>
-                      <title>{`${weekLabel(h.ws)}: ${v != null ? `${fmt(v)} ${m.unit}` : "sin plan"}`}</title>
-                      <rect x={i * bar} y={0} width={bar} height={H + 16} fill="transparent" />
-                      {v ? <rect x={i * bar + 3} y={H - bh} width={bar - 6} height={bh} rx={3} fill={i === at ? "#d64520" : "#ffb8a6"} /> : null}
-                      {(i === 0 || i === at || i === weeks.length - 1) && (
-                        <text
-                          x={i === 0 ? 0 : i === weeks.length - 1 ? W : i * bar + bar / 2}
-                          y={H + 13}
-                          textAnchor={i === 0 ? "start" : i === weeks.length - 1 ? "end" : "middle"}
-                          fontSize="10"
-                          fill="#64748b"
-                          fontWeight={i === at ? 700 : 400}
-                        >
-                          {fmtDay(h.ws)}
-                        </text>
-                      )}
-                    </g>
-                  );
-                })}
-                <line x1="0" x2={W} y1={H} y2={H} stroke="#e4e7eb" />
-              </svg>
+              <WeekBars
+                title={m.title}
+                current={at}
+                weeks={weeks.map((h, i) => ({
+                  key: h.ws,
+                  label: fmtDay(h.ws),
+                  value: vals[i],
+                  tip: `${weekLabel(h.ws)}: ${vals[i] != null ? `${fmt(vals[i])} ${m.unit}` : "sin plan"}`,
+                }))}
+              />
             </div>
           );
         })}

@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Kurku",
-  description: "Gestión de atletas y entrenamiento — equipo de vela",
+  title: "Kurku: planifica a tu equipo y mira cómo llega cada deportista",
+  description: "Calendario, plan físico, carga, sueño y mensajes para preparadores, entrenadores y clubes. Con reloj o sin él.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

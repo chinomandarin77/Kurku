@@ -40,6 +40,11 @@ export default async function NuevoEquipoPage() {
           {another && " Tus otros equipos siguen ahí: cambias entre ellos desde Equipos."}
         </p>
 
+        {!another && (
+          <p className="mb-6 border-l-2 border-[#FF5A36] pl-3 text-sm text-white/70">
+            ¿Eres deportista? No crees un equipo: abre la invitación que te mandó tu preparador. Si no te llegó, pídesela.
+          </p>
+        )}
         <TeamForm />
         {another && (
           <Link href="/equipos" className="mt-4 block text-center text-sm text-white/50 hover:text-white">

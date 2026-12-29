@@ -18,11 +18,17 @@ type Existing = {
 export default function CheckinForm({
   athleteId,
   existing,
+  device = null,
+  manual = null,
 }: {
   athleteId: string;
   existing: Existing;
+  /** lo que ya llegó del reloj para hoy */
+  device?: { source: string; sleep_hours: number | null; hrv: number | null; resting_hr: number | null; recovery: number | null } | null;
+  /** VFC y pulso que anotó a mano hoy */
+  manual?: { hrv: number | null; resting_hr: number | null } | null;
 }) {
-  const [sleepHours, setSleepHours] = useState(existing?.sleep_hours?.toString() ?? "");
+  const [sleepHours, setSleepHours] = useState((existing?.sleep_hours ?? device?.sleep_hours)?.toString() ?? "");
   const [sleepQuality, setSleepQuality] = useState(existing?.sleep_quality ?? 4);
   const [mood, setMood] = useState(existing?.mood ?? 4);
   const [soreness, setSoreness] = useState(existing?.soreness_overall ?? 1);
@@ -32,12 +38,15 @@ export default function CheckinForm({
   );
   const [pending, startTransition] = useTransition();
   const [done, setDone] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [hrv, setHrv] = useState(manual?.hrv?.toString() ?? "");
+  const [rhr, setRhr] = useState(manual?.resting_hr?.toString() ?? "");
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     setDone(false);
     startTransition(async () => {
-      await saveCheckin({
+      const r = await saveCheckin({
         athlete_id: athleteId,
         sleep_hours: sleepHours ? Number(sleepHours) : null,
         sleep_quality: sleepQuality,
@@ -45,8 +54,11 @@ export default function CheckinForm({
         soreness_overall: soreness,
         notes: notes || null,
         muscle_pain: musclePain,
+        hrv: hrv ? Number(hrv) : null,
+        resting_hr: rhr ? Number(rhr) : null,
       });
-      setDone(true);
+      setError(r.error ?? null);
+      setDone(!r.error);
     });
   }
 
@@ -57,7 +69,7 @@ export default function CheckinForm({
           <Field label="Horas de sueño">
             <Input
               type="number"
-              step="0.5"
+              step="any"
               min={0}
               max={16}
               value={sleepHours}
@@ -69,6 +81,32 @@ export default function CheckinForm({
           <ScaleField label="Ánimo" words={MOOD} value={mood} onChange={setMood} />
           <ScaleField label="Fatiga/dolor general" words={SORE} value={soreness} onChange={setSoreness} />
         </div>
+
+        {device ? (
+          <p className="rounded-lg bg-info-soft px-3 py-2 text-sm text-info-text">
+            De tu reloj ({device.source === "whoop" ? "WHOOP" : "Intervals.icu"}):{" "}
+            {[
+              device.sleep_hours != null && `${Number(device.sleep_hours).toFixed(1)} h de sueño`,
+              device.hrv != null && `VFC ${Math.round(device.hrv)} ms`,
+              device.resting_hr != null && `pulso en reposo ${device.resting_hr}`,
+              device.recovery != null && `recuperación ${device.recovery} %`,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+        ) : (
+          <details>
+            <summary className="cursor-pointer text-sm text-ink-2 hover:text-ink">Anotar pulso en reposo o VFC (si tu reloj los mide)</summary>
+            <div className="mt-3 grid gap-4 sm:grid-cols-2">
+              <Field label="Pulso en reposo (latidos por minuto)">
+                <Input type="number" min={20} max={200} value={rhr} onChange={(e) => setRhr(e.target.value)} />
+              </Field>
+              <Field label="VFC / HRV (ms)">
+                <Input type="number" min={1} max={400} step="any" value={hrv} onChange={(e) => setHrv(e.target.value)} />
+              </Field>
+            </div>
+          </details>
+        )}
 
         <Field label="Mapa de dolor muscular">
           <MuscleMap value={musclePain as never} onChange={(v) => setMusclePain(v as never)} />
@@ -82,6 +120,7 @@ export default function CheckinForm({
           <Button type="submit" variant="primary" disabled={pending}>
             {pending ? "Guardando…" : "Guardar check-in de hoy"}
           </Button>
+          {error && <span className="text-sm text-bad-text">{error}</span>}
           {done && <span className="text-xs text-ok-text">Guardado ✓</span>}
         </div>
       </form>

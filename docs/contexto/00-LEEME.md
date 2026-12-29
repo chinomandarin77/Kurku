@@ -88,3 +88,20 @@ Garmin tiene pausadas las solicitudes nuevas y Apple Watch requiere app móvil.
   3. Cruzar carga planificada con sueño, formularios y RPE, con lectura de la IA. Zonas de frecuencia cardíaca cuando haya datos de reloj.
   4. Recuperación y sueño desde varias fuentes (WHOOP no puede ser la única; siempre con registro manual).
   5. Página pública con más detalle de deportes, equipos y situaciones.
+
+## Actualización 29 dic 2026
+
+Hecha y probada en local la lista del 28 dic (calendario, accesos, cruce de carga, recuperación y portada), en la rama `claude/exciting-einstein-2w89sa` del fork.
+**Falta publicar:** primero aplicar la migración `0031_invite_only_recovery.sql` en la base real y después llevar la rama al `main` de Vicente.
+
+- **Calendario:** arrastrar eventos y días del plan físico, con "Deshacer"; barra más simple; vista propia de celular.
+- **Accesos:** el deportista solo entra con su invitación personal (correo o link). `/unirse` ya no da acceso, ni en la web ni en la base. En la ficha se ve a qué correo y cuándo salió la invitación. Cualquiera puede registrarse en `/login`, pero sin invitación solo puede crear un equipo propio.
+- **Recuperación:** tabla `recovery_daily`, una fila por día y fuente (`manual`, `intervals`, `whoop`). Lo que escribe el deportista en su check-in manda sobre el reloj en horas de sueño. Los relojes se sincronizan al abrir la app (máximo cada 3 horas) o con el botón de Mi cuenta: no hay tarea programada.
+- **¿Cómo responde a la carga?** (`src/lib/response.ts`): reglas fijas que comparan 7 días con las 3 semanas anteriores del mismo deportista. Los límites son orientativos; revisarlos con el preparador físico. Se ve en el Panel, en Resumen y en Carga, y alimenta el resumen con IA.
+- Antes, la sincronización con Intervals.icu no guardaba nada (la base solo dejaba escribir al staff): corregido en la 0031.
+- La letra del texto salía con serifas por un error en `globals.css`: corregido.
+
+Depende de Vicente:
+1. Correos: poner un SMTP propio en Supabase → Authentication → SMTP. Sin eso, Supabase limita los envíos y puede no entregar a deportistas.
+2. `ANTHROPIC_API_KEY` en Vercel, para el resumen con IA.
+3. WHOOP directo (opcional): crear la app en developer.whoop.com con la URL de retorno `https://<dominio>/api/whoop/callback` y poner `WHOOP_CLIENT_ID` y `WHOOP_CLIENT_SECRET` en Vercel. Mientras no estén, el botón no aparece y WHOOP entra por Intervals.icu.

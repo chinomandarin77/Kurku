@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { todayYmd, daysAgo, wallIso } from "../src/lib/date.ts";
 import { weekStart } from "../src/lib/week.ts";
 import { loadStats } from "../src/lib/load.ts";
+import { assess, mergeDays, zonesByWeek } from "../src/lib/response.ts";
 import { safeNext } from "../src/lib/safe-next.ts";
 import { bumpKg, changeVsPrevious, cleanDays, dateInWeek, fmtSetsReps, normalizeExercise, parseExerciseList, parseWeek, repsNumber, weekStats, youtubeEmbed } from "../src/lib/plan.ts";
 
@@ -85,4 +86,36 @@ test("plan: limpieza y semanas", () => {
   assert.equal(dateInWeek("2026-12-28", 0), "2027-01-03");
   assert.equal(youtubeEmbed("https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=3"), "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ");
   assert.equal(youtubeEmbed("https://evil.com/?u=youtube.com/watch?v=dQw4w9WgXcQ"), null);
+});
+
+test("respuesta a la carga: junta fuentes y compara con sus propias semanas", () => {
+  const today = "2026-12-28";
+  const day = (n) => new Date(Date.parse(today) - n * 864e5).toISOString().slice(0, 10);
+  const checkins = (f) => Array.from({ length: 28 }, (_, n) => ({ checkin_date: day(n), sleep_quality: 5, ...f(n) }));
+  const merged = mergeDays(
+    [{ checkin_date: day(0), sleep_hours: 8, sleep_quality: 5, mood: 5, soreness_overall: 2 }],
+    [
+      { day: day(0), source: "manual", sleep_hours: null, hrv: 40, resting_hr: 50, recovery: null },
+      { day: day(0), source: "whoop", sleep_hours: "6.5", hrv: "71.2", resting_hr: null, recovery: 80 },
+    ],
+  );
+  assert.deepEqual([merged[0].sleep, merged[0].hrv, merged[0].rhr, merged[0].recovery], [8, 71.2, 50, 80]);
+
+  const run = (f, logs = []) => assess({ logs, days: mergeDays(checkins(f), []), today });
+  assert.equal(assess({ logs: [], days: [], today }).verdict.key, "sin_datos");
+  assert.equal(run(() => ({ sleep_hours: 8, mood: 5, soreness_overall: 2 })).verdict.key, "bien");
+  assert.equal(run((n) => ({ sleep_hours: n < 7 ? 6.8 : 8, mood: 5, soreness_overall: 2 })).verdict.key, "vigilar");
+  assert.equal(run((n) => ({ sleep_hours: n < 7 ? 5 : 8, mood: 5, soreness_overall: n < 7 ? 6 : 2 })).verdict.key, "bajar");
+  const light = Array.from({ length: 26 }, (_, n) => ({ athlete_id: "a", log_date: day(n), duration_min: n < 7 ? 20 : 60, rpe: 5, feeling: 4 }));
+  assert.equal(run(() => ({ sleep_hours: 8, mood: 5, soreness_overall: 2 }), light).verdict.key, "margen");
+});
+
+test("zonas de frecuencia cardíaca por semana", () => {
+  const z = zonesByWeek([
+    { week: "2026-12-21", zones: [60, 120] },
+    { week: "2026-12-21", zones: [0, 60, 30] },
+    { week: "2026-12-14", zones: [0, 0] },
+    { week: "2026-12-07", zones: null },
+  ]);
+  assert.deepEqual([...z], [["2026-12-21", [60, 180, 30]]]);
 });

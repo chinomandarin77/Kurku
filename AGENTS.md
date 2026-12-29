@@ -25,26 +25,26 @@ Las rutas de la primera tabla son carpetas dentro de `src/app/(app)/`; los núme
 |---|---|---|---|
 | Panel / Hoy | `dashboard/` | `v_athlete_load`, `panel_prefs`, lee varias | 0001, 0025 |
 | Equipos → Deportistas → secciones, grupos, resumen con IA | `equipos/` | `athlete_groups`, `weekly_summaries`, `athlete_ai_consent` | 0022, 0023, 0026 |
-| Sesiones y carga (Foster) | `sesiones/`, `src/lib/load.ts` | `session_logs` | 0025 |
+| Sesiones y carga (Foster); cruce con sueño, dolor y formularios | `sesiones/` (`response-data.ts`, `ResponseCard.tsx`), `src/lib/load.ts`, `src/lib/response.ts` | `session_logs`, `recovery_daily` | 0025, 0031 |
 | Formularios | `formularios/`, `src/lib/forms.ts` | `forms`, `form_assignments`, `form_responses` | 0023 |
 | Atletas | `atletas/` | `athletes`, `athlete-photos` | 0001, 0005 |
 | Calendario, comentarios, plantillas, iCal | `calendario/`, `src/lib/events.ts`, `src/app/api/ical/` | `events`, `event_comments`, `event_templates`, `calendar_feeds` | 0001, 0010_training_plans, 0019, 0021, 0025 |
 | Plan físico (rutina): semanas, copiar, carga planificada, video y archivos | `rutina/`, `rutina-lib/`, `src/lib/plan.ts` | `routines` (semana tipo), `routine_weeks`, `routine_checks`, `exercise_logs`, `exercise-files` | 0020, 0030 |
 | Entrenamientos | `entrenamientos/` | `training_sessions` | 0001 |
-| Salud | `salud/` | `health_checkins` | 0011_health_checkins, 0018 |
+| Salud | `salud/` | `health_checkins`, `recovery_daily` | 0011_health_checkins, 0018, 0031 |
 | Lesiones | `lesiones/` | `injuries` | 0013 |
 | Mensajes | `mensajes/` | `direct_messages` | 0012 |
 | Noticias (RSS externo, sin base) | `noticias/` | — | — |
 | Página del equipo, anuncios, galería, módulos | `pagina-equipo/` | `teams`, `announcements`, `announcement-files`, `team-gallery` | 0009_team_gallery, 0010_announcement_files, 0011_team_modules |
 | Miembros, roles, invitar staff | `equipo/`, `src/app/invitacion/`, `src/lib/invite-email.ts` | `profiles`, `team_members` | 0007, 0016, 0022, 0029 |
-| Mi cuenta, intervals.icu, consentimiento IA | `cuenta/` | `profiles`, `avatars`, `integrations` | 0007, 0008, 0015, 0026 |
+| Mi cuenta, relojes (Intervals.icu, WHOOP), consentimiento IA | `cuenta/`, `AutoSync.tsx`, `src/lib/wearables.ts`, `src/app/api/whoop/` | `profiles`, `avatars`, `integrations`, `recovery_daily` | 0007, 0008, 0015, 0026, 0031 |
 
 ## Transversal (rutas desde la raíz)
 
 | Tema | Archivos | Migraciones |
 |---|---|---|
 | Login, sesión, permisos (`isStaff`), vista previa de rol | `src/lib/auth.ts`, `src/lib/supabase/`, `src/proxy.ts`, `src/app/login/`, `src/app/auth/`, `src/app/api/preview-role/` | 0001, 0002, 0016 |
-| Crear equipo, unirse y accesos del deportista | `src/app/equipo/nuevo/`, `src/app/unirse/`, `src/app/acceso/` | 0003, 0004, 0006, 0023, 0027, 0028 |
+| Crear equipo y accesos del deportista (solo con invitación; `/unirse` quedó como aviso) | `src/app/equipo/nuevo/`, `src/app/acceso/`, `src/app/unirse/`, `src/app/(app)/equipos/AccessCard.tsx`, `src/lib/invite-email.ts` | 0003, 0004, 0006, 0023, 0027, 0028, 0031 |
 | Back-office de Renzo y Vicente | `src/app/admin/`, `src/lib/admin.ts` | 0024 |
 | Privacidad y términos | `src/app/privacidad/`, `src/app/terminos/` | — |
 | Pruebas de lógica | `tests/logic.test.mjs` | — |

@@ -8,6 +8,7 @@ import { Card } from "../ui";
 import { countPendingForms, getTodayCheckinStatus } from "../today";
 import { loadWeeks } from "../rutina-lib/data";
 import ViewAllToggle from "./ViewAllToggle";
+import AutoSync from "../AutoSync";
 import StaffPanel from "./StaffPanel";
 import { daysUntil, hasDebrief } from "@/lib/events";
 import { localYmd } from "@/lib/forms";
@@ -124,6 +125,7 @@ async function AthleteHome({
 
   return (
     <div className="space-y-6">
+      <AutoSync />
       <WelcomeModal show={welcome} />
       <PageHead eyebrow={localNow().toLocaleDateString("es-PE", { weekday: "long", day: "numeric", month: "long" })} title="Hoy" />
 

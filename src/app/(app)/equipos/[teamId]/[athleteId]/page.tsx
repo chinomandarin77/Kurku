@@ -7,6 +7,8 @@ import { ageFrom, athleteHref, eventIsFor, getAthlete, staffContext, teamGroups 
 import SectionHead from "./SectionHead";
 import WeeklySummaryCard from "./WeeklySummaryCard";
 import { weekStart } from "@/lib/week";
+import { loadResponse } from "../../../sesiones/response-data";
+import { ResponseSummary } from "../../../sesiones/ResponseCard";
 
 type Checkin = {
   checkin_date: string;
@@ -49,6 +51,7 @@ export default async function AthleteSummaryPage({
     supabase.from("routines").select("title, updated_at").eq("athlete_id", athleteId).maybeSingle(),
   ]);
 
+  const response = await loadResponse(supabase, athleteId, teamId, eventIsFor(athleteId, groups));
   const rows = (checkins ?? []) as Checkin[];
   const myGroups = groups.filter((g) => g.athlete_ids.includes(athleteId));
   const groupName = new Map(groups.map((g) => [g.id, g.name]));
@@ -77,6 +80,9 @@ export default async function AthleteSummaryPage({
       <SectionHead title="Resumen" />
 
       <div className="grid gap-4 xl:grid-cols-2">
+        <div className="xl:col-span-2">
+          <ResponseSummary data={response} action={more(href("carga"), "Ver semanas")} />
+        </div>
         <Card className="xl:col-span-2">
           <CardHeader title="Resumen semanal con IA" hint="Solo con la autorización del deportista" />
           <WeeklySummaryCard

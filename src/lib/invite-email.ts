@@ -22,7 +22,9 @@ export async function sendAthleteInvite(
   });
   if (error || !token) return { ok: false, error: error?.message ?? "No se pudo crear la invitación." };
 
-  return sendMagicLink(email, `/acceso/${token}`);
+  const sent = await sendMagicLink(email, `/acceso/${token}`);
+  if (sent.ok) await supabase.rpc("mark_athlete_invite_sent", { p_athlete_id: athleteId });
+  return sent;
 }
 
 /** Manda el correo con el enlace que lleva a `next` (ruta interna). */
@@ -49,9 +51,11 @@ export async function sendMagicLink(
   if (mailError) {
     return {
       ok: false,
-      error: /rate limit/i.test(mailError.message)
-        ? "Supabase limita los correos por hora. Espera un rato o manda el link por WhatsApp."
-        : mailError.message,
+      error: /rate limit|security purposes/i.test(mailError.message)
+        ? "Se llegó al límite de correos por hora. Espera un rato o mándale su link por WhatsApp."
+        : /not authorized|sending (magic link|confirmation|invite) email/i.test(mailError.message)
+          ? "El correo de Kurku todavía no puede enviar a esta dirección. Mándale su link por WhatsApp y avísale al equipo de Kurku."
+          : mailError.message,
     };
   }
   return { ok: true };

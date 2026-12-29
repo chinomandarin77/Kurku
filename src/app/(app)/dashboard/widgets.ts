@@ -1,6 +1,7 @@
 // Tarjetas del Panel del coach. El orden de esta lista es el orden por defecto.
 export const PANEL_WIDGETS = [
   { id: "alertas", label: "Alertas", hint: "Sobrecarga, dolor fuerte, lesiones" },
+  { id: "respuesta", label: "Cómo llega cada deportista", hint: "Carga contra sueño, dolor, ánimo y reloj" },
   { id: "competencia", label: "Próxima competencia", hint: "Cuenta regresiva" },
   { id: "hoy", label: "Hoy", hint: "Lo planificado para hoy" },
   { id: "revisar", label: "Por revisar", hint: "Sesiones sin ver y comentarios nuevos" },

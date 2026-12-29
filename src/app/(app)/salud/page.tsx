@@ -1,5 +1,7 @@
 import { todayYmd } from "@/lib/date";
 import { requireUser, isStaff } from "@/lib/auth";
+import Link from "next/link";
+import AutoSync from "../AutoSync";
 import PageHead from "../PageHead";
 import CheckinForm from "./CheckinForm";
 import DemoCheckinForm from "./DemoCheckinForm";
@@ -38,6 +40,18 @@ export default async function SaludPage() {
         .maybeSingle()
     : { data: null };
 
+  type Rec = { athlete_id: string; source: string; sleep_hours: number | null; hrv: number | null; resting_hr: number | null; recovery: number | null };
+  // reloj: lo de hoy, del deportista (o de todo el equipo para el staff)
+  const { data: recRows } = await supabase
+    .from("recovery_daily")
+    .select("athlete_id, source, sleep_hours, hrv, resting_hr, recovery")
+    .eq("day", today);
+  const recs = (recRows ?? []) as Rec[];
+  const recOf = (id: string, manual = false) =>
+    manual
+      ? recs.find((r) => r.athlete_id === id && r.source === "manual")
+      : (recs.find((r) => r.athlete_id === id && r.source === "whoop") ?? recs.find((r) => r.athlete_id === id && r.source === "intervals"));
+
   const { data: teamToday } = staff
     ? await supabase
         .from("health_checkins")
@@ -56,7 +70,25 @@ export default async function SaludPage() {
       />
 
       {myAthlete && (
-        <CheckinForm athleteId={myAthlete.id} existing={myCheckin as CheckinRow | null} />
+        <>
+          <AutoSync />
+          <CheckinForm
+            key={recOf(myAthlete.id) ? "reloj" : "manual"}
+            athleteId={myAthlete.id}
+            existing={myCheckin as CheckinRow | null}
+            device={recOf(myAthlete.id) ?? null}
+            manual={recOf(myAthlete.id, true) ?? null}
+          />
+          {!recOf(myAthlete.id) && (
+            <p className="text-sm text-ink-2">
+              ¿Usas reloj?{" "}
+              <Link href="/cuenta#reloj" className="text-brand-text underline">
+                Conéctalo
+              </Link>{" "}
+              y tu sueño llega solo.
+            </p>
+          )}
+        </>
       )}
 
       {!myAthlete && previewRole === "athlete" && <DemoCheckinForm />}
@@ -82,6 +114,7 @@ export default async function SaludPage() {
                     <th className="font-medium">Ánimo</th>
                     <th className="font-medium">Dolor gral.</th>
                     <th className="font-medium">Zonas con dolor</th>
+                    <th className="font-medium">Reloj</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -97,6 +130,21 @@ export default async function SaludPage() {
                         <td className="text-ink-2">{scaleWord(SORE, c.soreness_overall)}</td>
                         <td className={painCount ? "text-brand-text" : "text-ink-3"}>
                           {painCount || "—"}
+                        </td>
+                        <td className="text-ink-2">
+                          {(() => {
+                            const r = recOf(c.athlete_id) ?? recOf(c.athlete_id, true);
+                            if (!r) return "—";
+                            return (
+                              [
+                                r.recovery != null && `Recup. ${r.recovery} %`,
+                                r.hrv != null && `VFC ${Math.round(r.hrv)}`,
+                                r.resting_hr != null && `Pulso ${r.resting_hr}`,
+                              ]
+                                .filter(Boolean)
+                                .join(" · ") || "—"
+                            );
+                          })()}
                         </td>
                       </tr>
                     );

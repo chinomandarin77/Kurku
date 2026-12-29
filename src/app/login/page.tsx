@@ -158,7 +158,7 @@ function LoginForm() {
         <span
           className={`${mono.className} mb-2 block text-[11px] uppercase tracking-widest text-brand-text`}
         >
-          {mode === "login" ? "Acceso del equipo" : "Coaches y staff"}
+          {mode === "login" ? "Acceso del equipo" : "Preparadores y entrenadores"}
         </span>
         <h1
           className={`${rajdhani.className} mb-6 text-3xl font-bold uppercase leading-none`}
@@ -218,6 +218,11 @@ function LoginForm() {
                   ? "Entrar"
                   : "Crear cuenta"}
             </button>
+            {mode === "signup" && (
+              <p className="rounded-lg bg-info-soft px-3 py-2 text-xs text-info-text">
+                ¿Eres deportista? No crees una cuenta aquí: tu preparador te manda una invitación personal por correo o WhatsApp.
+              </p>
+            )}
             {mode === "signup" && (
               <p className="text-xs text-ink-3">
                 Después de crear tu cuenta armas el equipo: nombre, escudo,

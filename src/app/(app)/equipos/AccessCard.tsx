@@ -13,6 +13,8 @@ export default function AccessCard({
   teamName,
   linked,
   initialToken,
+  initialEmail = "",
+  sentAt = null,
   highlight = false,
 }: {
   athleteId: string;
@@ -20,6 +22,9 @@ export default function AccessCard({
   teamName: string;
   linked: boolean;
   initialToken: string | null;
+  /** correo que ya se usó para invitarlo, y cuándo salió */
+  initialEmail?: string;
+  sentAt?: string | null;
   highlight?: boolean;
 }) {
   const [token, setToken] = useState(initialToken);
@@ -27,7 +32,7 @@ export default function AccessCard({
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(initialEmail);
   const [sent, setSent] = useState<string | null>(null);
 
   const link = token && origin ? `${origin}/acceso/${token}` : "";
@@ -77,9 +82,14 @@ export default function AccessCard({
               className="min-w-0 flex-1 rounded-lg border border-line bg-surface px-3 py-1.5 text-sm"
             />
             <Button type="button" variant="primary" size="sm" disabled={pending || !email.includes("@")} onClick={sendMail}>
-              {pending ? "Enviando…" : "Enviar invitación por correo"}
+              {pending ? "Enviando…" : `${sentAt || sent ? "Reenviar" : "Enviar"} invitación`}
             </Button>
           </div>
+          {sentAt && !sent && (
+            <p className="mt-1 text-xs text-ink-3">
+              Invitación enviada el {new Date(sentAt).toLocaleDateString("es-PE", { day: "numeric", month: "long", timeZone: "America/Lima" })}. Todavía no entró.
+            </p>
+          )}
           {sent && <p className="mt-1 text-sm text-ok-text">✓ Le enviamos el correo a {sent}.</p>}
           {!token ? (
             <Button type="button" variant="primary" size="sm" className="mt-3" disabled={pending} onClick={() => get(false)}>

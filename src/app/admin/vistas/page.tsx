@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { requirePlatformAdmin } from "@/lib/admin";
 
 type Item = { href: string; label: string; hint?: string; external?: boolean };
 const VIEWS: { n: number; title: string; who: string; items: Item[] }[] = [
@@ -8,7 +9,7 @@ const VIEWS: { n: number; title: string; who: string; items: Item[] }[] = [
     who: "Lo que ve cualquier visitante",
     items: [
       { href: "/", label: "Página de inicio" },
-      { href: "/#funciones", label: "Funciones" },
+      { href: "/#situaciones", label: "Situaciones" },
     ],
   },
   {
@@ -48,7 +49,8 @@ const VIEWS: { n: number; title: string; who: string; items: Item[] }[] = [
   },
 ];
 
-export default function VistasPage() {
+export default async function VistasPage() {
+  await requirePlatformAdmin();
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <div>

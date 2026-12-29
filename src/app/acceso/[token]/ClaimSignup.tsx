@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { resendAccess } from "../actions";
 
 const input =
   "w-full rounded-lg border border-line-strong bg-sunken px-4 py-3 text-sm text-ink outline-none placeholder:text-ink-3 focus:border-brand-strong focus:ring-1 focus:ring-brand-strong";
@@ -16,6 +17,7 @@ export default function ClaimSignup({ token, name, knownEmail }: { token: string
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [exists, setExists] = useState(false);
   const next = `/acceso/${token}`;
 
   async function submit(e: React.FormEvent) {
@@ -33,7 +35,9 @@ export default function ClaimSignup({ token, name, knownEmail }: { token: string
     });
     if (error) {
       setLoading(false);
-      setError(/registered|already/i.test(error.message) ? "Ese correo ya tiene cuenta. Usa «Ya tengo cuenta en Kurku»." : error.message);
+      const taken = /registered|already/i.test(error.message);
+      setExists(taken);
+      setError(taken ? "Ese correo ya tiene cuenta. Entra con tu contraseña o pide un enlace nuevo." : error.message);
       return;
     }
     if (data.session) {
@@ -46,6 +50,14 @@ export default function ClaimSignup({ token, name, knownEmail }: { token: string
     }
     setLoading(false);
     setSent(true); // el correo de confirmación te devuelve a este mismo link
+  }
+
+  async function newLink() {
+    setLoading(true);
+    const r = await resendAccess(token);
+    setLoading(false);
+    if (r.error) setError(r.error);
+    else setSent(true);
   }
 
   if (sent) {
@@ -86,6 +98,11 @@ export default function ClaimSignup({ token, name, knownEmail }: { token: string
         {loading ? "Un momento…" : "Crear mi contraseña y entrar"}
       </button>
       {error && <p className="text-xs text-brand-text">{error}</p>}
+      {exists && knownEmail && (
+        <button type="button" onClick={newLink} disabled={loading} className="block w-full text-center text-sm font-semibold text-brand-text hover:underline">
+          Enviarme un enlace nuevo a {knownEmail}
+        </button>
+      )}
       <Link href={`/login?next=${encodeURIComponent(next)}`} className="block text-center text-sm text-ink-2 hover:text-ink">
         Ya tengo cuenta en Kurku
       </Link>

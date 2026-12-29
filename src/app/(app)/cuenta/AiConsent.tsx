@@ -11,7 +11,7 @@ export default function AiConsent({ initial }: { initial: boolean }) {
     <div className="space-y-2">
       <p className="text-sm text-ink-2">
         Si lo activas, tu coach podrá generar un resumen semanal con inteligencia artificial usando tus sesiones, tu carga,
-        tus check-ins de salud y tu calendario. Los datos se envían a Anthropic (API de Claude) solo al generar el
+        tu plan físico, tus check-ins de salud, tus formularios, los datos de tu reloj (sueño, pulso, recuperación) y tu calendario. Los datos se envían a Anthropic (API de Claude) solo al generar el
         resumen y no se usan para entrenar modelos. Puedes desactivarlo cuando quieras.
       </p>
       <label className="flex items-center gap-2 text-sm font-medium text-ink">

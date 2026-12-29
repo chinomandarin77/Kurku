@@ -18,7 +18,7 @@ export default async function AthleteDataPage({
   // link ya generado (si la migración 0023 está aplicada y existe)
   const { data: invite } = athlete.profile_id
     ? { data: null }
-    : await supabase.from("athlete_invites").select("token").eq("athlete_id", athleteId).maybeSingle();
+    : await supabase.from("athlete_invites").select("token, email, email_sent_at").eq("athlete_id", athleteId).maybeSingle();
 
   return (
     <div className="max-w-md space-y-4">
@@ -39,6 +39,8 @@ export default async function AthleteDataPage({
         teamName={team.name}
         linked={!!athlete.profile_id}
         initialToken={(invite?.token as string | undefined) ?? null}
+        initialEmail={(invite?.email as string | undefined) ?? ""}
+        sentAt={(invite?.email_sent_at as string | undefined) ?? null}
         highlight={!!nuevo}
       />
       <AthleteFormClient

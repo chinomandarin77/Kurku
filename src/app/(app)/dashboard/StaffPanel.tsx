@@ -5,6 +5,7 @@ import type { Profile } from "@/lib/auth";
 import { appliesToAthlete, daysUntil, hasDebrief, kindLabel } from "@/lib/events";
 import { formAppliesTo, localYmd, type Form } from "@/lib/forms";
 import { acwrTone, fmtMinutes, loadStats, type LogLite } from "@/lib/load";
+import { assess, mergeDays, type Checkin, type Recovery } from "@/lib/response";
 import { rajdhani } from "../fonts";
 import PageHead from "../PageHead";
 import WelcomeModal from "../WelcomeModal";
@@ -17,10 +18,23 @@ type Ev = {
   id: string; kind: string; title: string; starts_at: string; ends_at: string | null; all_day: boolean | null;
   location: string | null; color: string | null; athlete_id: string | null; group_id?: string | null; priority?: string | null;
 };
-type Log = LogLite & { id: string; event_id: string | null; title: string | null; coach_seen_at: string | null };
+type Log = LogLite & { id: string; feeling: number | null; event_id: string | null; title: string | null; coach_seen_at: string | null };
 
 const fmtDay = (iso: string) =>
   new Date(iso).toLocaleDateString("es-PE", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+
+/** Todas las filas: Supabase entrega como máximo 1000 por consulta. */
+async function allRows<T>(page: (from: number, to: number) => PromiseLike<{ data: unknown[] | null }>): Promise<T[]> {
+  const out: T[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data } = await page(from, from + 999);
+    out.push(...((data ?? []) as T[]));
+    if ((data?.length ?? 0) < 1000) return out;
+  }
+}
+
+const VERDICT_CLS = { ok: "bg-ok-soft text-ok-text", warn: "bg-warn-soft text-warn-text", bad: "bg-bad-soft text-bad-text", none: "bg-sunken text-ink-2" };
+const VERDICT_ORDER = { bad: 0, warn: 1, ok: 2, none: 3 };
 
 /** Panel del coach: tarjetas que cada uno elige y ordena ("Editar panel"). */
 export default async function StaffPanel({
@@ -42,7 +56,7 @@ export default async function StaffPanel({
   const in14 = localYmd(new Date(now.getTime() + 14 * 86400000));
 
   // las tablas nuevas pueden no existir todavía: sus consultas vuelven vacías
-  const [prefs, team, athletesRes, eventsRes, logsRes, membersRes, groupsRes, formsRes, asgRes, respRes, painRes, unreadRes] = await Promise.all([
+  const [prefs, team, athletesRes, eventsRes, logs, membersRes, groupsRes, formsRes, asgRes, respRes, painRes, unreadRes, checkins, recovery] = await Promise.all([
     supabase.from("panel_prefs").select("widgets").eq("profile_id", user.id).eq("team_id", teamId).maybeSingle(),
     supabase.from("teams").select("name").eq("id", teamId).maybeSingle(),
     supabase.from("athletes").select("id, full_name").eq("team_id", teamId).eq("active", true).order("full_name"),
@@ -53,7 +67,15 @@ export default async function StaffPanel({
       .or(`starts_at.gte.${today}T00:00:00Z,ends_at.gte.${today}T00:00:00Z`)
       .order("starts_at")
       .limit(300),
-    supabase.from("session_logs").select("id, athlete_id, event_id, title, log_date, duration_min, rpe, coach_seen_at").eq("team_id", teamId).gte("log_date", d28),
+    allRows<Log>((from, to) =>
+      supabase
+        .from("session_logs")
+        .select("id, athlete_id, event_id, title, log_date, duration_min, rpe, feeling, coach_seen_at")
+        .eq("team_id", teamId)
+        .gte("log_date", d28)
+        .order("id")
+        .range(from, to),
+    ),
     supabase.from("athlete_group_members").select("group_id, athlete_id"),
     supabase.from("athlete_groups").select("id, name").eq("team_id", teamId),
     supabase.from("forms").select("*").eq("team_id", teamId).eq("active", true),
@@ -61,12 +83,32 @@ export default async function StaffPanel({
     supabase.from("form_responses").select("form_id, athlete_id").eq("team_id", teamId).eq("response_date", today),
     supabase.from("health_checkins").select("athlete_id, muscle_pain").eq("team_id", teamId).eq("checkin_date", today),
     supabase.from("event_comments").select("id, event_id, athlete_id").eq("team_id", teamId).eq("from_staff", false).is("read_at", null).neq("author_id", user.id).limit(50),
+    allRows<Checkin & { athlete_id: string }>((from, to) =>
+      supabase
+        .from("health_checkins")
+        .select("athlete_id, checkin_date, sleep_hours, sleep_quality, mood, soreness_overall")
+        .eq("team_id", teamId)
+        .gte("checkin_date", d28)
+        .order("athlete_id")
+        .order("checkin_date")
+        .range(from, to),
+    ),
+    allRows<Recovery & { athlete_id: string }>((from, to) =>
+      supabase
+        .from("recovery_daily")
+        .select("athlete_id, day, source, sleep_hours, sleep_score, hrv, resting_hr, recovery")
+        .eq("team_id", teamId)
+        .gte("day", d28)
+        .order("athlete_id")
+        .order("day")
+        .order("source")
+        .range(from, to),
+    ),
   ]);
 
   const athletes = (athletesRes.data ?? []) as { id: string; full_name: string }[];
   const nameOf = new Map(athletes.map((a) => [a.id, a.full_name]));
   const events = (eventsRes.data ?? []) as Ev[];
-  const logs = (logsRes.data ?? []) as Log[];
   const members = (membersRes.data ?? []) as { group_id: string; athlete_id: string }[];
   const groupName = new Map(((groupsRes.data ?? []) as { id: string; name: string }[]).map((g) => [g.id, g.name]));
   const groupsOf = (athleteId: string) => new Set(members.filter((m) => m.athlete_id === athleteId).map((m) => m.group_id));
@@ -86,6 +128,10 @@ export default async function StaffPanel({
   const cycle = events.find((e) => e.kind === "cycle" && active(e));
 
   const stats = athletes.map((a) => ({ a, s: loadStats(logs.filter((l) => l.athlete_id === a.id), now) }));
+  const mine = <T extends { athlete_id: string }>(rows: T[], id: string) => rows.filter((x) => x.athlete_id === id);
+  const responses = athletes
+    .map((a) => ({ a, ...assess({ logs: mine(logs, a.id), days: mergeDays(mine(checkins, a.id), mine(recovery, a.id)), today }) }))
+    .sort((x, y) => VERDICT_ORDER[x.verdict.tone] - VERDICT_ORDER[y.verdict.tone]);
   const unseen = logs.filter((l) => !l.coach_seen_at).sort((x, y) => (x.log_date < y.log_date ? 1 : -1));
   const unread = (unreadRes.data ?? []) as { id: string; event_id: string; athlete_id: string }[];
   const threads = [...new Map(unread.map((c) => [`${c.event_id}:${c.athlete_id}`, c])).values()];
@@ -134,6 +180,33 @@ export default async function StaffPanel({
           </ul>
         </Card>
       ) : null,
+
+    respuesta: () => (
+      <Card key="respuesta" className="lg:col-span-2">
+        <CardHeader title="Cómo llega cada deportista" hint="Carga, sueño, dolor, ánimo y reloj de los últimos 7 días. Primero, a quién mirar." />
+        {!athletes.length ? (
+          <Empty title="Todavía no hay deportistas." />
+        ) : (
+          <ul>
+            {responses.map(({ a, verdict, signals }) => (
+              <li key={a.id} className={row}>
+                <Link href={`/equipos/${teamId}/${a.id}/carga`} className="min-w-0 flex-1 truncate font-medium text-ink hover:underline">
+                  {a.full_name}
+                </Link>
+                <span className="order-last w-full text-xs text-ink-3 sm:order-none sm:w-auto">
+                  {signals
+                    .filter((s) => s.tone !== "ok")
+                    .slice(0, 3)
+                    .map((s) => `${s.label}: ${s.value}`)
+                    .join(" · ")}
+                </span>
+                <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${VERDICT_CLS[verdict.tone]}`}>{verdict.label}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+    ),
 
     competencia: () => {
       if (!nextComp) return null;
@@ -287,7 +360,7 @@ export default async function StaffPanel({
         {!stats.some((x) => x.s.week > 0 || x.s.chronic > 0) ? (
           <Empty
             title="Todavía no hay sesiones registradas."
-            hint="Cuando tus deportistas respondan “¿Cómo te fue?” después de cada entrenamiento, acá vas a ver su carga."
+            hint="Cuando tus deportistas respondan “¿Cómo te fue?” después de cada entrenamiento, aquí verás su carga."
           />
         ) : (
           <div className="overflow-x-auto">
