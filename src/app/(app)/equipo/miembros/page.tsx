@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireUser, isAdmin } from "@/lib/auth";
-import { isMissingFunction } from "@/lib/teams";
+import { fetchMyTeams, isMissingFunction } from "@/lib/teams";
 import PageHead from "../../PageHead";
 import StaffInvite from "./StaffInvite";
 import MemberAccess from "./MemberAccess";
@@ -28,7 +28,7 @@ type Member = {
 type Invite = { id: string; email: string; role: string; title?: string | null; access?: unknown };
 
 export default async function MiembrosPage() {
-  const { supabase, user, profile } = await requireUser();
+  const { supabase, user, profile, realProfile } = await requireUser();
   if (!isAdmin(profile)) redirect("/dashboard");
 
   // 0022: todos los miembros del equipo, aunque ahora estén usando otro equipo
@@ -44,12 +44,14 @@ export default async function MiembrosPage() {
     rows = old.data;
   }
   const members = (rows ?? []) as Member[];
+  const teams = (await fetchMyTeams(supabase, realProfile!)).filter((t) => t.role === "admin").map((t) => ({ id: t.id, name: t.name }));
+  const teamName = teams.find((t) => t.id === profile!.team_id)?.name;
   const { data: inviteRows } = await supabase.from("team_invites").select("*").order("created_at");
   const invites = (inviteRows ?? []) as Invite[];
 
   return (
     <div className="max-w-2xl space-y-6">
-      <PageHead eyebrow="Staff · Atletas" title="Miembros del equipo" />
+      <PageHead eyebrow="Staff · Atletas" title={teamName ? `Miembros de ${teamName}` : "Miembros del equipo"} />
 
       <Card>
         <p className="text-sm text-ink-2">
@@ -60,7 +62,7 @@ export default async function MiembrosPage() {
         </p>
       </Card>
 
-      <StaffInvite />
+      <StaffInvite teams={teams} activeId={profile!.team_id!} />
 
       {invites.length > 0 && (
         <Card>

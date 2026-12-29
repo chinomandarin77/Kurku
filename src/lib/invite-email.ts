@@ -27,10 +27,11 @@ export async function sendAthleteInvite(
   return sent;
 }
 
-/** Manda el correo con el enlace que lleva a `next` (ruta interna). */
+/** Manda el correo con el enlace que lleva a `next` (ruta interna). `fullName` solo se usa si la cuenta es nueva. */
 export async function sendMagicLink(
   email: string,
   next: string,
+  fullName?: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host");
@@ -45,6 +46,7 @@ export async function sendMagicLink(
     email,
     options: {
       shouldCreateUser: true,
+      ...(fullName ? { data: { full_name: fullName } } : {}),
       emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(next)}`,
     },
   });

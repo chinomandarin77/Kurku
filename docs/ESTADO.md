@@ -9,14 +9,15 @@ Plataforma en español para que el coach o club planifique a su equipo y vea có
 
 ## Hecho (del más reciente al más antiguo)
 
-1. El deportista ve solo plan físico, formularios, calendario y mensajes; el head coach puede dar a un preparador físico (u otro) la opción de invitar entrenadores y decidir sus accesos (29 dic 2026; publicado solo si esta línea está en el `main` de Vicente).
-2. Plan físico con varias sesiones por día (gym, bici, navegar, remo, natación…), formularios dentro del plan y portada con recuadros (29 dic 2026).
-3. Co-coaches y staff con permisos por área (29 dic 2026).
-4. Accesos solo con invitación, sueño y recuperación desde varias fuentes, y lectura de cómo responde cada deportista a la carga (29 dic 2026).
-5. Calendario más simple, con eventos y días del plan que se arrastran (29 dic 2026).
-6. Plan físico por semana: copiar semanas, video, archivos y carga planificada (28 dic 2026).
-7. Resumen semanal con IA, invitaciones por correo, entrada con Google y páginas legales (dic 2026).
-8. Equipos, grupos, formularios, back-office y carga por esfuerzo (dic 2026).
+1. Al añadir staff se marca primero el equipo, y el nombre lo pone el administrador o lo escribe la persona al aceptar (29 dic 2026; publicado solo si esta línea está en el `main` de Vicente).
+2. El deportista ve solo plan físico, formularios, calendario y mensajes; el head coach puede dar a un preparador físico (u otro) la opción de invitar entrenadores y decidir sus accesos (29 dic 2026).
+3. Plan físico con varias sesiones por día (gym, bici, navegar, remo, natación…), formularios dentro del plan y portada con recuadros (29 dic 2026).
+4. Co-coaches y staff con permisos por área (29 dic 2026).
+5. Accesos solo con invitación, sueño y recuperación desde varias fuentes, y lectura de cómo responde cada deportista a la carga (29 dic 2026).
+6. Calendario más simple, con eventos y días del plan que se arrastran (29 dic 2026).
+7. Plan físico por semana: copiar semanas, video, archivos y carga planificada (28 dic 2026).
+8. Resumen semanal con IA, invitaciones por correo, entrada con Google y páginas legales (dic 2026).
+9. Equipos, grupos, formularios, back-office y carga por esfuerzo (dic 2026).
 
 ## Falta, en orden para retomar
 

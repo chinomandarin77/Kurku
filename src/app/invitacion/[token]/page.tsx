@@ -50,7 +50,7 @@ export default async function InvitacionPage({ params }: { params: Promise<{ tok
               Entrarás como {info.title || (ROLE[info.role] ?? info.role)}. Cuenta: {user.email}
             </p>
             {!!info.access && <p className="-mt-3 mb-5 text-xs text-white/50">{accessSummary(cleanAccess(info.access))}.</p>}
-            <AcceptForm token={token} askName={!me?.full_name} />
+            <AcceptForm token={token} name={me?.full_name ?? ""} />
           </>
         )}
       </div>

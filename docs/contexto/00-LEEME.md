@@ -131,3 +131,4 @@ Depende de Vicente:
 - El check-in de sueño y dolor, "¿Cómo te fue?" y la sesión libre pasaron a su página de Formularios, porque alimentan la carga y las alertas.
 - Es un cierre de pantallas: en la base, un deportista todavía puede leer nombre, peso, nacimiento y notas de sus compañeros (pendiente en `docs/ESTADO.md`).
 - Staff: "También puede añadir a otros entrenadores y decidir sus accesos" lo invita como administrador con su título (Preparador físico, etc.).
+- Al invitar staff se marca primero el equipo: eso cambia el equipo activo (`chooseTeam`), y la invitación se rechaza si el equipo activo cambió en otra pestaña. El nombre es opcional y viaja en los datos de la cuenta nueva; no hay columna de nombre en `team_invites`.

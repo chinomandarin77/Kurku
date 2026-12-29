@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireUser, isAdmin } from "@/lib/auth";
-import { isMissingFunction } from "@/lib/teams";
+import { fetchMyTeams, isMissingFunction } from "@/lib/teams";
 import { cleanAccess, type StaffAccess } from "@/lib/staff-access";
 import { sendMagicLink } from "@/lib/invite-email";
 
@@ -72,10 +72,26 @@ export async function setMemberRole(formData: FormData) {
   revalidatePath("/equipo/miembros");
 }
 
+/** Pasa a trabajar en otro de sus equipos sin salir de Miembros (para invitar ahí). */
+export async function chooseTeam(teamId: string): Promise<{ error?: string }> {
+  const { supabase, realProfile } = await requireUser();
+  if (!realProfile) return { error: "No se pudo leer tu cuenta." };
+  const team = (await fetchMyTeams(supabase, realProfile)).find((t) => t.id === teamId);
+  if (team?.role !== "admin") return { error: "Solo puedes añadir staff en equipos donde eres administrador." };
+  if (teamId === realProfile.team_id) return {};
+  const { error } = await supabase.rpc("switch_team", { p_team_id: teamId });
+  if (error) return { error: error.message };
+  revalidatePath("/", "layout");
+  return {};
+}
+
 const STAFF_ROLES = ["coach", "fisico", "nutricionista", "admin"];
 
 /** Invita al staff por correo con su título y sus permisos (migraciones 0029 y 0032). */
 export async function inviteStaff(input: {
+  teamId: string;
+  /** opcional: si va vacío, la persona lo escribe al aceptar */
+  fullName: string;
   email: string;
   role: string;
   title: string;
@@ -83,6 +99,8 @@ export async function inviteStaff(input: {
 }): Promise<{ ok?: true; error?: string }> {
   const { supabase, profile } = await requireUser();
   if (!isAdmin(profile)) return { error: "Solo el administrador puede invitar." };
+  // la invitación sale para el equipo activo: si cambió en otra pestaña, no invitar al equipo equivocado
+  if (input.teamId !== profile?.team_id) return { error: "Cambiaste de equipo en otra pestaña. Vuelve a marcar el equipo." };
   const mail = String(input.email).trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) return { error: "El correo no parece válido." };
   if (!STAFF_ROLES.includes(input.role)) return { error: "Rol inválido." };
@@ -94,7 +112,7 @@ export async function inviteStaff(input: {
   });
   if (error || !token) return { error: error ? friendly(error) : "No se pudo crear la invitación." };
   revalidatePath("/equipo/miembros");
-  const r = await sendMagicLink(mail, `/invitacion/${token}`);
+  const r = await sendMagicLink(mail, `/invitacion/${token}`, String(input.fullName ?? "").trim().slice(0, 80));
   return r.ok ? { ok: true } : { error: r.error };
 }
 
