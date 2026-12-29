@@ -9,7 +9,7 @@ import { loadWeeks } from "../rutina-lib/data";
 import type { LogEntry } from "../rutina-lib/types";
 import { countPendingForms } from "../today";
 
-export default async function RutinaPage({ searchParams }: { searchParams: Promise<{ semana?: string }> }) {
+export default async function RutinaPage({ searchParams }: { searchParams: Promise<{ semana?: string; dia?: string }> }) {
   const { supabase, user, profile } = await requireUser();
   const staff = isStaff(profile);
 
@@ -63,7 +63,8 @@ export default async function RutinaPage({ searchParams }: { searchParams: Promi
   }
 
   const thisWeek = weekStart();
-  const ws = parseWeek((await searchParams).semana) ?? thisWeek;
+  const { semana, dia } = await searchParams;
+  const ws = parseWeek(semana) ?? thisWeek;
   const [plan, { data: checkRows }, { data: logRows }, pendingForms] = await Promise.all([
     loadWeeks(supabase, athlete.id, [ws]),
     supabase.from("routine_checks").select("weekday, done_indexes").eq("athlete_id", athlete.id).eq("week_start", ws),
@@ -89,7 +90,8 @@ export default async function RutinaPage({ searchParams }: { searchParams: Promi
 
   return (
     <AthleteRoutineView
-      key={ws}
+      key={`${ws}-${dia ?? ""}`}
+      initialDay={dia && /^[0-6]$/.test(dia) ? Number(dia) : undefined}
       week={ws}
       thisWeek={thisWeek}
       today={todayYmd()}

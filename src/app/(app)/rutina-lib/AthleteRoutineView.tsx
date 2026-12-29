@@ -19,6 +19,7 @@ export default function AthleteRoutineView({
   thisWeek,
   today,
   pendingForms,
+  initialDay,
   title,
   subtitle,
   days,
@@ -32,6 +33,8 @@ export default function AthleteRoutineView({
   today: string;
   /** formularios del coach sin responder hoy */
   pendingForms: number;
+  /** día abierto al entrar (llega desde el calendario) */
+  initialDay?: number;
   title: string;
   subtitle: string | null;
   days: Days;
@@ -40,7 +43,7 @@ export default function AthleteRoutineView({
   initialLogs: Record<string, LogEntry[]>;
 }) {
   const isThisWeek = week === thisWeek;
-  const [current, setCurrent] = useState(isThisWeek ? new Date(`${today}T00:00:00Z`).getUTCDay() : 1);
+  const [current, setCurrent] = useState(initialDay ?? (isThisWeek ? new Date(`${today}T00:00:00Z`).getUTCDay() : 1));
   const [view, setView] = useState<"dia" | "semana">("dia");
   const [checks, setChecks] = useState(initialChecks);
   const [logs, setLogs] = useState(initialLogs);

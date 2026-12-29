@@ -3,6 +3,7 @@
 import { bumpKg, cleanDays, parseWeek, weeksBetween } from "@/lib/plan";
 import { revalidatePath } from "next/cache";
 import { requireUser, isStaff } from "@/lib/auth";
+import { loadWeeks } from "./data";
 import { cleanInfo } from "./template";
 import type { Days, InfoSection } from "./types";
 
@@ -99,6 +100,37 @@ export async function copyWeek(input: {
     });
   refreshPlan();
   return { count: rows.length };
+}
+
+/** Intercambia el plan físico de dos fechas (arrastrar en el calendario del deportista). */
+export async function movePlanDay(athleteId: string, from: string, to: string): Promise<Result> {
+  const [wa, wb] = [parseWeek(from), parseWeek(to)];
+  if (!wa || !wb || from === to) return { error: "Fecha inválida." };
+  const ctx = await planContext([athleteId]);
+  if ("error" in ctx) return { error: ctx.error };
+  const { supabase, teamId } = ctx;
+  const dayOf = (d: string) => new Date(`${d}T00:00:00Z`).getUTCDay();
+  const [plan, { data: checks }] = await Promise.all([
+    loadWeeks(supabase, athleteId, [wa, wb]),
+    supabase.from("routine_checks").select("week_start, weekday, done_indexes").eq("athlete_id", athleteId).in("week_start", [wa, wb]),
+  ]);
+  const marked = (ws: string, wd: number) => checks?.some((c) => c.week_start === ws && c.weekday === wd && c.done_indexes?.length);
+  if (marked(wa, dayOf(from)) || marked(wb, dayOf(to))) return { error: "Ese día ya tiene ejercicios marcados por el deportista: no se puede mover." };
+
+  const a: Days = { ...plan.daysFor(wa) };
+  const b: Days = wa === wb ? a : { ...plan.daysFor(wb) };
+  const moving = a[String(dayOf(from))];
+  a[String(dayOf(from))] = b[String(dayOf(to))];
+  b[String(dayOf(to))] = moving;
+  const row = (ws: string, days: Days) => ({
+    team_id: teamId, athlete_id: athleteId, week_start: ws, days: cleanDays(days, teamId), updated_at: new Date().toISOString(),
+  });
+  const { error } = await supabase
+    .from("routine_weeks")
+    .upsert(wa === wb ? [row(wa, a)] : [row(wa, a), row(wb, b)], { onConflict: "athlete_id,week_start" });
+  if (error) return { error: error.message };
+  refreshPlan();
+  return {};
 }
 
 /** Borra el plan propio de una semana: vuelve a mostrarse la semana tipo. */

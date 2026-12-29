@@ -1,22 +1,16 @@
 import { localNow } from "@/lib/date";
 import Link from "next/link";
-import { revalidatePath } from "next/cache";
 import { requireUser, isStaff } from "@/lib/auth";
 import { rajdhani } from "../fonts";
-import PageHead from "../PageHead";
 import CalendarMonth from "./CalendarMonth";
 import DayView from "./DayView";
 import AthleteFilter from "./AthleteFilter";
+import NewEventButton from "./NewEventButton";
+import { loadWeeks } from "../rutina-lib/data";
+import { hasPlan, mondayOf as mondayYmd } from "@/lib/plan";
+import type { RoutineDayChip } from "./CalendarMonth";
 import type { EventLite, EventTemplate } from "./EventDialog";
 import { deleteTemplate } from "./actions";
-
-async function delEvent(formData: FormData) {
-  "use server";
-  const { supabase, profile } = await requireUser();
-  if (!isStaff(profile)) throw new Error("Solo staff.");
-  await supabase.from("events").delete().eq("id", String(formData.get("id")));
-  revalidatePath("/calendario");
-}
 
 function addDays(d: Date, n: number) {
   const r = new Date(d);
@@ -62,8 +56,58 @@ export default async function CalendarioPage({
     return q ? `/calendario?${q}` : "/calendario";
   };
 
+  const monthStart = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
+  const todayKey = ymd(localNow());
+  let days: { key: string; num: number; inMonth: boolean; isToday: boolean }[];
+  let label: string;
+  let prevD: string, nextD: string;
+  if (dayView) {
+    const k = ymd(anchor);
+    days = [{ key: k, num: anchor.getDate(), inMonth: true, isToday: k === todayKey }];
+    label = anchor.toLocaleDateString("es-PE", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    label = label.charAt(0).toUpperCase() + label.slice(1);
+    prevD = ymd(addDays(anchor, -1));
+    nextD = ymd(addDays(anchor, 1));
+  } else if (week) {
+    const start = mondayOf(anchor);
+    days = Array.from({ length: 7 }, (_, i) => {
+      const d = addDays(start, i);
+      return { key: ymd(d), num: d.getDate(), inMonth: true, isToday: ymd(d) === todayKey };
+    });
+    const end = addDays(start, 6);
+    const f = (d: Date) => d.toLocaleDateString("es-PE", { day: "numeric", month: "short" });
+    label = `${f(start)} – ${f(end)}`;
+    prevD = ymd(addDays(start, -7));
+    nextD = ymd(addDays(start, 7));
+  } else {
+    const gridStart = mondayOf(monthStart);
+    const lastOfMonth = new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 0);
+    const weeks = Math.ceil((((monthStart.getDay() + 6) % 7) + lastOfMonth.getDate()) / 7);
+    days = Array.from({ length: weeks * 7 }, (_, i) => {
+      const d = addDays(gridStart, i);
+      return {
+        key: ymd(d),
+        num: d.getDate(),
+        inMonth: d.getMonth() === monthStart.getMonth(),
+        isToday: ymd(d) === todayKey,
+      };
+    });
+    const m = monthStart.toLocaleDateString("es-PE", { month: "long" });
+    label = `${m.charAt(0).toUpperCase()}${m.slice(1)} ${monthStart.getFullYear()}`;
+    prevD = ymd(addMonths(monthStart, -1));
+    nextD = ymd(addMonths(monthStart, 1));
+  }
+  // un día de margen; también lo que empezó antes y sigue (ciclos, lesiones, notas)
+  const since = `${ymd(addDays(new Date(`${days[0].key}T12:00:00`), -1))}T00:00:00Z`;
+  const until = `${ymd(addDays(new Date(`${days[days.length - 1].key}T12:00:00`), 1))}T23:59:59Z`;
+
   const [{ data: events }, { data: athletes }, { data: groupRows }, { data: memberRows }, { data: me }] = await Promise.all([
-    supabase.from("events").select("*").order("starts_at"),
+    supabase
+      .from("events")
+      .select("*")
+      .or(`starts_at.gte.${since},ends_at.gte.${since}`)
+      .lte("starts_at", until)
+      .order("starts_at"),
     staff
       ? supabase.from("athletes").select("id, full_name").eq("active", true).order("full_name")
       : Promise.resolve({ data: null }),
@@ -101,6 +145,7 @@ export default async function CalendarioPage({
             (e.athlete_id == null && !e.group_id) || e.group_id === athleteFilter.slice(2)
         : forAthlete(athleteFilter);
 
+  const names = new Map([...(athletes ?? []).map((a) => [a.id, a.full_name] as const), ...groups.map((g) => [g.id, g.name] as const)]);
   const list: EventLite[] = (events ?? [])
     .filter(visible)
     .map((e) => ({
@@ -113,69 +158,49 @@ export default async function CalendarioPage({
     all_day: e.all_day ?? false,
     color: e.color ?? null,
     done: doneIds.has(e.id),
+    who: staff ? (names.get(e.athlete_id ?? e.group_id ?? "") ?? null) : null,
   }));
 
-  const monthStart = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
-  const todayKey = ymd(localNow());
-  let days: { key: string; num: number; inMonth: boolean; isToday: boolean }[];
-  let label: string;
-  let prevD: string, nextD: string;
-  if (dayView) {
-    const k = ymd(anchor);
-    days = [{ key: k, num: anchor.getDate(), inMonth: true, isToday: k === todayKey }];
-    label = anchor.toLocaleDateString("es-PE", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-    label = label.charAt(0).toUpperCase() + label.slice(1);
-    prevD = ymd(addDays(anchor, -1));
-    nextD = ymd(addDays(anchor, 1));
-  } else if (week) {
-    const start = mondayOf(anchor);
-    days = Array.from({ length: 7 }, (_, i) => {
-      const d = addDays(start, i);
-      return { key: ymd(d), num: d.getDate(), inMonth: true, isToday: ymd(d) === todayKey };
-    });
-    const end = addDays(start, 6);
-    const f = (d: Date) => d.toLocaleDateString("es-PE", { day: "numeric", month: "short" });
-    label = `Semana del ${f(start)} al ${f(end)}`;
-    prevD = ymd(addDays(start, -7));
-    nextD = ymd(addDays(start, 7));
-  } else {
-    const gridStart = mondayOf(monthStart);
-    const lastOfMonth = new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 0);
-    const weeks = Math.ceil((((monthStart.getDay() + 6) % 7) + lastOfMonth.getDate()) / 7);
-    days = Array.from({ length: weeks * 7 }, (_, i) => {
-      const d = addDays(gridStart, i);
-      return {
-        key: ymd(d),
-        num: d.getDate(),
-        inMonth: d.getMonth() === monthStart.getMonth(),
-        isToday: ymd(d) === todayKey,
+  // plan físico: el del deportista que mira, o el del elegido en el filtro
+  const planAthlete = staff ? (athleteFilter && !athleteFilter.startsWith("g:") ? athleteFilter : null) : ((me?.id as string | undefined) ?? null);
+  const routineByDate: Record<string, RoutineDayChip> = {};
+  if (planAthlete) {
+    const plan = await loadWeeks(supabase, planAthlete, [...new Set(days.map((d) => mondayYmd(d.key)))]);
+    for (const d of days) {
+      const ws = mondayYmd(d.key);
+      const wd = new Date(`${d.key}T00:00:00Z`).getUTCDay();
+      const day = plan.daysFor(ws)[String(wd)];
+      if (!day || day.kind === "rest" || !hasPlan({ x: day })) continue;
+      routineByDate[d.key] = {
+        label: day.title || (day.kind === "gym" ? "Gym" : "Actividad"),
+        href: staff ? `/equipos/${profile!.team_id}/${planAthlete}/rutina?semana=${ws}&dia=${wd}` : `/rutina?semana=${ws}&dia=${wd}`,
       };
-    });
-    const m = monthStart.toLocaleDateString("es-PE", { month: "long" });
-    label = `${m.charAt(0).toUpperCase()}${m.slice(1)} ${monthStart.getFullYear()}`;
-    prevD = ymd(addMonths(monthStart, -1));
-    nextD = ymd(addMonths(monthStart, 1));
+    }
   }
+
   const filterHrefs: Record<string, string> = { "": href({ d: sp.d ?? null, atleta: "" }) };
   for (const a of athletes ?? []) filterHrefs[a.id] = href({ d: sp.d ?? null, atleta: a.id });
   for (const g of groups) filterHrefs[`g:${g.id}`] = href({ d: sp.d ?? null, atleta: `g:${g.id}` });
   const navBtn =
-    "rounded-lg border border-line px-2.5 py-1.5 text-ink-2 transition hover:bg-sunken focus-visible:outline-2 focus-visible:outline-brand-strong";
+    "inline-flex min-h-9 items-center rounded-lg border border-line bg-surface px-3 text-ink-2 transition hover:bg-sunken focus-visible:outline-2 focus-visible:outline-brand-strong";
+
+  const today = ymd(localNow());
+  const newDay = dayView ? days[0].key : days.some((d) => d.key === today) ? today : (days.find((d) => d.inMonth)?.key ?? days[0].key);
 
   return (
-    <div className="space-y-6">
-      <PageHead eyebrow="Regatas · Entrenos" title="Calendario" />
-
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className={`${rajdhani.className} text-xl font-bold tracking-tight`}>{label}</h2>
-          {staff && (
-            <p className="text-xs text-ink-3">
-              Haz click en un día, o arrastra sobre varios días, para crear un evento.
-            </p>
-          )}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <h1 className={`${rajdhani.className} mr-2 text-2xl font-bold tracking-tight text-ink sm:text-3xl`}>{label}</h1>
+        <Link href={href({ d: prevD })} aria-label="Anterior" className={navBtn}>
+          ←
+        </Link>
+        <Link href={href({ d: null })} className={`${navBtn} text-sm font-medium`}>
+          Hoy
+        </Link>
+        <Link href={href({ d: nextD })} aria-label="Siguiente" className={navBtn}>
+          →
+        </Link>
+        <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
           {staff && (athletes?.length ?? 0) > 0 && (
             <AthleteFilter athletes={athletes ?? []} groups={groups} value={athleteFilter} hrefFor={filterHrefs} />
           )}
@@ -191,28 +216,29 @@ export default async function CalendarioPage({
                 key={o.text}
                 href={href({ d: sp.d ?? null, vista: o.v })}
                 aria-current={vistaNow === o.v ? "true" : undefined}
-                className={`rounded-md px-3 py-1 transition ${
-                  vistaNow === o.v ? "bg-brand-strong font-medium text-white" : "text-ink-2 hover:text-ink"
+                className={`inline-flex min-h-8 items-center rounded-md px-3 transition ${
+                  vistaNow === o.v ? "bg-ink font-medium text-white" : "text-ink-2 hover:text-ink"
                 }`}
               >
                 {o.text}
               </Link>
             ))}
           </div>
-          <Link href={href({ d: prevD })} aria-label="Anterior" className={navBtn}>
-            ←
-          </Link>
-          <Link href={href({ d: null })} className={`${navBtn} text-sm font-medium`}>
-            Hoy
-          </Link>
-          <Link href={href({ d: nextD })} aria-label="Siguiente" className={navBtn}>
-            →
-          </Link>
+          {staff && (
+            <NewEventButton
+              key={newDay}
+              day={newDay}
+              athletes={athletes ?? []}
+              groups={groups}
+              templates={templates}
+              defaultAthleteId={athleteFilter || undefined}
+            />
+          )}
         </div>
       </div>
 
       {dayView ? (
-        <DayView dayKey={days[0].key} events={list} />
+        <DayView dayKey={days[0].key} events={list} plan={routineByDate[days[0].key]} />
       ) : (
       <CalendarMonth
         key={`${days[0].key}-${week}-${athleteFilter}`}
@@ -224,7 +250,16 @@ export default async function CalendarioPage({
         templates={templates}
         defaultAthleteId={athleteFilter || undefined}
         tall={week}
+        routineByDate={routineByDate}
+        planAthleteId={staff ? (planAthlete ?? undefined) : undefined}
       />
+      )}
+
+      {staff && !dayView && (
+        <p className="hidden text-xs text-ink-3 sm:block">
+          Haz click en un día para crear un evento, o arrastra un evento para cambiarlo de día.
+          {!planAthlete && " Para ver también el plan físico, elige un deportista arriba."}
+        </p>
       )}
 
       {staff && templates.length > 0 && (
@@ -240,28 +275,6 @@ export default async function CalendarioPage({
                 <form action={deleteTemplate}>
                   <input type="hidden" name="id" value={t.id} />
                   <button className="text-xs text-bad-text hover:underline">quitar</button>
-                </form>
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
-
-      {staff && (
-        <details className="rounded-xl border border-line bg-surface p-5">
-          <summary className="cursor-pointer text-sm font-medium text-ink-3">Borrar eventos</summary>
-          <ul className="mt-3 space-y-2 text-sm">
-            {list.map((e) => (
-              <li
-                key={e.id}
-                className="flex items-center justify-between gap-3 border-t border-line pt-2 first:border-0 first:pt-0"
-              >
-                <span className="text-ink-2">
-                  {e.starts_at.slice(0, 10)} · {e.title}
-                </span>
-                <form action={delEvent}>
-                  <input type="hidden" name="id" value={e.id} />
-                  <button className="text-xs text-bad-text hover:underline">borrar</button>
                 </form>
               </li>
             ))}

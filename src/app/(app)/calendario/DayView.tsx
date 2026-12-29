@@ -5,7 +5,7 @@ import { chipClass } from "./eventColors";
 import { isRangeKind } from "@/lib/events";
 
 /** Vista de un solo día: lista ordenada por hora. */
-export default function DayView({ dayKey, events }: { dayKey: string; events: EventLite[] }) {
+export default function DayView({ dayKey, events, plan }: { dayKey: string; events: EventLite[]; plan?: { label: string; href: string } }) {
   const todays = events
     .filter((e) => {
       const start = e.starts_at.slice(0, 10);
@@ -14,7 +14,7 @@ export default function DayView({ dayKey, events }: { dayKey: string; events: Ev
     })
     .sort((a, b) => Number(!!a.all_day) - Number(!!b.all_day) || a.starts_at.localeCompare(b.starts_at));
 
-  if (todays.length === 0) {
+  if (todays.length === 0 && !plan) {
     return (
       <div className="rounded-xl border border-line bg-surface p-8 text-center text-sm text-ink-3">
         No hay nada programado este día.
@@ -35,11 +35,20 @@ export default function DayView({ dayKey, events }: { dayKey: string; events: Ev
             <span className="min-w-0 flex-1 text-sm">
               {e.done && <span title="Sesión registrada" className="mr-1 font-bold text-ok-text">✓</span>}
               {e.title}
+              {e.who && <span className="ml-1 opacity-80">· {e.who}</span>}
               {e.plan_type && <span className="ml-1 opacity-70">· {PLAN_LABEL[e.plan_type]}</span>}
             </span>
           </Link>
         </li>
       ))}
+      {plan && (
+        <li>
+          <Link href={plan.href} className="flex items-center gap-3 rounded-lg border border-dashed border-line-strong px-4 py-3 text-sm transition hover:border-brand">
+            <span className="w-14 shrink-0 font-semibold text-ink-3">Físico</span>
+            {plan.label}
+          </Link>
+        </li>
+      )}
     </ul>
   );
 }

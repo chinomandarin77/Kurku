@@ -7,6 +7,7 @@ import { hasDebrief, isRangeKind } from "@/lib/events";
 import { fmtMinutes, sessionLoad } from "@/lib/load";
 import { rajdhani } from "../../../../fonts";
 import { athleteHref, eventIsFor, getAthlete, staffContext, teamAthletes, teamGroups } from "../../../data";
+import NewEventButton from "../../../../calendario/NewEventButton";
 import SectionHead from "../SectionHead";
 
 const ymd = (d: Date) =>
@@ -152,7 +153,7 @@ export default async function AthleteCalendarPage({
     <div className="max-w-6xl">
       <SectionHead
         title="Calendario"
-        hint={`Haz click en un día, o arrastra sobre varios, para planificarle algo a ${athlete.full_name.split(" ")[0]}.`}
+        hint={`Haz click en un día para planificarle algo a ${athlete.full_name.split(" ")[0]}. Arrastra un evento o su plan físico para cambiarlo de día.`}
       />
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -171,7 +172,7 @@ export default async function AthleteCalendarPage({
 
         <div role="group" aria-label="Planificado o realizado" className="flex rounded-lg border border-line bg-surface p-0.5 text-sm">
           {[
-            { v: "ambos", text: "Planificado y realizado" },
+            { v: "ambos", text: "Todo" },
             { v: "plan", text: "Planificado" },
             { v: "hecho", text: "Realizado" },
           ].map((o) => (
@@ -186,23 +187,24 @@ export default async function AthleteCalendarPage({
           ))}
         </div>
 
-        <div role="group" aria-label="Qué eventos ver" className="flex rounded-lg border border-line bg-surface p-0.5 text-sm">
-          {[
-            { on: true, text: "Con eventos del equipo" },
-            { on: false, text: "Solo los suyos y de sus grupos" },
-          ].map((o) => (
-            <Link
-              key={o.text}
-              href={link(cur, o.on)}
-              aria-current={withTeam === o.on ? "true" : undefined}
-              className={`rounded-md px-3 py-1 transition ${
-                withTeam === o.on ? "bg-brand-strong font-medium text-white" : "text-ink-2 hover:text-ink"
-              }`}
-            >
-              {o.text}
-            </Link>
-          ))}
-        </div>
+        <Link
+          href={link(cur, !withTeam)}
+          role="switch"
+          aria-checked={withTeam}
+          className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm text-ink-2 transition hover:text-ink"
+        >
+          <span aria-hidden className={`flex h-4 w-4 items-center justify-center rounded border text-[11px] leading-none ${withTeam ? "border-brand-strong bg-brand-strong text-white" : "border-line-strong"}`}>
+            {withTeam && "✓"}
+          </span>
+          Eventos del equipo
+        </Link>
+        <NewEventButton
+          day={cur === todayKey.slice(0, 7) ? todayKey : `${cur}-01`}
+          athletes={athletes.filter((a) => a.active || a.id === athleteId)}
+          groups={groups.map((g) => ({ id: g.id, name: g.name }))}
+          templates={(templateRows ?? []) as EventTemplate[]}
+          defaultAthleteId={athleteId}
+        />
       </div>
 
       <CalendarMonth
@@ -215,6 +217,7 @@ export default async function AthleteCalendarPage({
         templates={(templateRows ?? []) as EventTemplate[]}
         defaultAthleteId={athleteId}
         routineByDate={routineByDate}
+        planAthleteId={athleteId}
       />
 
       <div className="mt-4 overflow-x-auto rounded-xl border border-line bg-surface">
@@ -246,7 +249,7 @@ export default async function AthleteCalendarPage({
         </table>
       </div>
       <p className="mt-2 text-xs text-ink-3">
-        Los recuadros punteados son su plan físico (gym u otra actividad): haz click para editar ese día.
+        Los recuadros punteados son su plan físico (gym u otra actividad): haz click para editarlo o arrástralo a otro día.
       </p>
     </div>
   );

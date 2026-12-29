@@ -148,6 +148,24 @@ export async function updateEvent(_prev: string | null, fd: FormData): Promise<s
   return "ok";
 }
 
+/** Mueve un evento `days` días (arrastrar en el calendario). Conserva hora y duración. */
+export async function moveEvent(id: string, days: number): Promise<{ error?: string }> {
+  const { supabase, profile } = await requireUser();
+  if (!isStaff(profile)) return { error: "Solo el staff puede mover eventos." };
+  if (!isUuid(id) || !Number.isInteger(days) || !days || Math.abs(days) > 400) return { error: "Movimiento inválido." };
+  const { data: ev } = await supabase.from("events").select("starts_at, ends_at").eq("id", id).eq("team_id", profile!.team_id).maybeSingle();
+  if (!ev) return { error: "El evento ya no existe." };
+  const shift = (iso: string) => new Date(Date.parse(iso) + days * 864e5).toISOString();
+  const { error } = await supabase
+    .from("events")
+    .update({ starts_at: shift(ev.starts_at), ...(ev.ends_at ? { ends_at: shift(ev.ends_at) } : {}) })
+    .eq("id", id)
+    .eq("team_id", profile!.team_id);
+  if (error) return { error: friendly(error.message) };
+  refresh();
+  return {};
+}
+
 export async function deleteEvent(fd: FormData) {
   const { supabase, profile } = await requireUser();
   if (!isStaff(profile)) throw new Error("Solo staff.");

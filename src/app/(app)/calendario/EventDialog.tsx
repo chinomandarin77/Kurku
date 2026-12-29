@@ -20,6 +20,8 @@ export type EventLite = {
   ends_at?: string | null;
   /** el deportista ya registró esta sesión */
   done?: boolean;
+  /** para quién es, si no es para todo el equipo */
+  who?: string | null;
   /** link del chip (por defecto /calendario/<id>) */
   href?: string;
 };
@@ -165,7 +167,27 @@ export default function EventDialog({
             </Select>
           )}
 
-          <Input name="title" placeholder="Añade un título" required autoFocus />
+          <Input name="title" placeholder="Título (ej. Salida al agua)" required autoFocus />
+
+          <fieldset>
+            <legend className="sr-only">Tipo</legend>
+            <input type="hidden" name="kind" value={kind} />
+            <div className="flex flex-wrap gap-1.5">
+              {Object.entries(EVENT_KINDS).map(([k, v]) => (
+                <button
+                  key={k}
+                  type="button"
+                  aria-pressed={kind === k}
+                  onClick={() => setKind(k as EventKind)}
+                  className={`min-h-9 rounded-full border px-3 text-sm transition ${
+                    kind === k ? "border-brand-strong bg-brand-strong text-white" : "border-line text-ink-2 hover:border-brand"
+                  }`}
+                >
+                  {v.label}
+                </button>
+              ))}
+            </div>
+          </fieldset>
 
           <div className="grid grid-cols-3 gap-3">
             <Field label="Desde">
@@ -187,15 +209,6 @@ export default function EventDialog({
           )}
 
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Tipo">
-              <Select name="kind" value={kind} onChange={(e) => setKind(e.target.value as EventKind)}>
-                {Object.entries(EVENT_KINDS).map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {v.emoji} {v.label}
-                  </option>
-                ))}
-              </Select>
-            </Field>
             {kind === "training" && (
               <Field label="Actividad">
                 <Select name="plan_type">
@@ -246,11 +259,18 @@ export default function EventDialog({
                 </optgroup>
               </Select>
             </Field>
+          </div>
+
+          <Field label="Notas">
+            <Textarea name="description" rows={3} placeholder="Detalles, ejercicios, lo que el equipo necesite saber" className="resize-y" />
+          </Field>
+
+          <details>
+            <summary className="cursor-pointer text-ink-2 hover:text-ink">Más opciones: lugar, color, plantilla</summary>
+            <div className="mt-3 space-y-3">
             <Field label="Lugar">
               <Input name="location" placeholder="Opcional" />
             </Field>
-          </div>
-
           <fieldset>
             <legend className="mb-1.5 text-xs font-medium text-ink-2">Color</legend>
             <div className="flex flex-wrap gap-2">
@@ -277,14 +297,13 @@ export default function EventDialog({
             </div>
           </fieldset>
 
-          <Field label="Notas">
-            <Textarea name="description" rows={3} placeholder="Detalles, ejercicios, lo que el equipo necesite saber" className="resize-y" />
-          </Field>
-
           <label className="flex items-center gap-2 text-ink-2">
             <input type="checkbox" name="save_template" />
             Guardar también como plantilla para reutilizarla
           </label>
+
+            </div>
+          </details>
 
           {error && <p role="alert" className="text-bad-text">{error}</p>}
 
