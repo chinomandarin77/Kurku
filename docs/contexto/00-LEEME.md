@@ -91,8 +91,8 @@ Garmin tiene pausadas las solicitudes nuevas y Apple Watch requiere app móvil.
 
 ## Actualización 29 dic 2026
 
-Hecha y probada en local la lista del 28 dic (calendario, accesos, cruce de carga, recuperación y portada), en la rama `claude/exciting-einstein-2w89sa` del fork.
-**Falta publicar:** primero aplicar la migración `0031_invite_only_recovery.sql` en la base real y después llevar la rama al `main` de Vicente.
+Hecha y publicada en el `main` de Vicente la lista del 28 dic (calendario, accesos, cruce de carga, recuperación y portada).
+**Migración 0031 APLICADA** en la base real el 29 dic 2026 (`0031_invite_only_recovery`).
 
 - **Calendario:** arrastrar eventos y días del plan físico, con "Deshacer"; barra más simple; vista propia de celular.
 - **Accesos:** el deportista solo entra con su invitación personal (correo o link). `/unirse` ya no da acceso, ni en la web ni en la base. En la ficha se ve a qué correo y cuándo salió la invitación. Cualquiera puede registrarse en `/login`, pero sin invitación solo puede crear un equipo propio.
