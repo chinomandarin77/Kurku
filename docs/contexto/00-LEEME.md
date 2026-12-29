@@ -108,7 +108,7 @@ Depende de Vicente:
 
 ## Permisos del staff (29 dic 2026)
 
-**Migración 0032 (`0032_staff_access`) PENDIENTE de aplicar** en la base real; va antes que el código.
+**Migración 0032 APLICADA** en la base real el 29 dic 2026 (`0032_staff_access`) y código publicado en el `main` de Vicente.
 
 - En Miembros, el administrador añade co-coaches, coach de agua, preparador físico, nutricionista, fisioterapeuta, supervisor u otro perfil, y elige por área: no ve, solo ve o puede editar. Se cambia cuando quiera.
 - Áreas: calendario y carga, plan físico, salud y lesiones, formularios, fichas y grupos, página del equipo.
