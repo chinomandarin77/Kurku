@@ -48,6 +48,7 @@ export async function saveCheckin(data: {
       : await supabase.from("recovery_daily").delete().match(key);
   if (recError) return { error: `El check-in se guardó, pero la VFC y el pulso no: ${recError.message}` };
   revalidatePath("/salud");
+  revalidatePath("/formularios");
   revalidatePath("/dashboard");
   return {};
 }

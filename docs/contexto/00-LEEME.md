@@ -123,3 +123,11 @@ Depende de Vicente:
 - Los formularios se añaden abajo en el editor del plan (`PlanForms.tsx`): usa `form_assignments`, así que las respuestas salen en Formularios y en la ficha. El deportista los responde al final de su plan.
 - Portada: Renzo prefiere el formato de recuadros con íconos y textos cortos. No volver a rehacerla entera sin preguntarle.
 - **Estado y siguientes pasos: `docs/ESTADO.md`.** Lo lee su recordatorio mensual; mantenerlo al día.
+
+## Qué ve el deportista (29 dic 2026)
+
+- Pedido de Renzo: solo **plan físico, formularios, calendario y mensajes**, más Mi cuenta desde su foto. No añadirle secciones sin preguntarle.
+- Las demás páginas usan `staffOnly` (`src/lib/auth.ts`) y lo devuelven a `/rutina`, que es su inicio. Una página nueva del staff también debe llevarlo.
+- El check-in de sueño y dolor, "¿Cómo te fue?" y la sesión libre pasaron a su página de Formularios, porque alimentan la carga y las alertas.
+- Es un cierre de pantallas: en la base, un deportista todavía puede leer nombre, peso, nacimiento y notas de sus compañeros (pendiente en `docs/ESTADO.md`).
+- Staff: "También puede añadir a otros entrenadores y decidir sus accesos" lo invita como administrador con su título (Preparador físico, etc.).

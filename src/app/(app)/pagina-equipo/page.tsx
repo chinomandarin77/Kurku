@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireUser, isAdmin } from "@/lib/auth";
+import { requireUser, isAdmin, staffOnly } from "@/lib/auth";
 import { can } from "@/lib/staff-access";
 import PageHead from "../PageHead";
 import TeamGallery from "./TeamGallery";
@@ -49,6 +49,7 @@ export default async function PaginaEquipoPage({
   searchParams: Promise<{ editar?: string; tab?: string }>;
 }) {
   const { supabase, profile } = await requireUser();
+  staffOnly(profile);
   const { editar, tab } = await searchParams;
   const editing = isAdmin(profile) && editar === "1";
   const activeTab = tab === "archivos" ? "archivos" : "avisos";

@@ -31,7 +31,7 @@ export type AthleteFull = AthleteLite & {
 export const staffContext = cache(async () => {
   const ctx = await requireUser();
   const profile = ctx.profile;
-  if (!profile || !isStaff(profile) || !profile.team_id) redirect("/dashboard");
+  if (!profile || !isStaff(profile) || !profile.team_id) redirect("/rutina");
   return { ...ctx, profile };
 });
 

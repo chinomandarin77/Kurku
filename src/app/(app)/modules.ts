@@ -16,19 +16,13 @@ export const OPTIONAL_MODULES = [
 export type NavItem = { key: string; href: string; label: string };
 export type NavGroup = { title?: string; items: NavItem[] };
 
-const ATHLETE_PRIMARY: NavItem[] = [
-  { key: "dashboard", href: "/dashboard", label: "Hoy" },
+// El deportista ve solo esto (y Mi cuenta, desde su foto). Las demás páginas
+// lo devuelven a su plan: ver staffOnly en src/lib/auth.ts.
+const ATHLETE_NAV: NavItem[] = [
   { key: "rutina", href: "/rutina", label: "Plan físico" },
-  { key: "calendario", href: "/calendario", label: "Calendario" },
-  { key: "pagina-equipo", href: "/pagina-equipo", label: "Equipo" },
-  { key: "mensajes", href: "/mensajes", label: "Mensajes" },
-];
-const ATHLETE_MORE: NavItem[] = [
-  { key: "sesiones", href: "/sesiones", label: "Mis sesiones" },
   { key: "formularios", href: "/formularios", label: "Formularios" },
-  { key: "salud", href: "/salud", label: "Salud" },
-  { key: "noticias", href: "/noticias", label: "Noticias" },
-  { key: "cuenta", href: "/cuenta", label: "Mi cuenta" },
+  { key: "calendario", href: "/calendario", label: "Calendario" },
+  { key: "mensajes", href: "/mensajes", label: "Mensajes" },
 ];
 
 // Staff: menú estilo XPS. "Equipos" es la puerta de entrada a cada
@@ -67,9 +61,8 @@ export function navFor(
   const drop = (items: NavItem[]) => items.filter((i) => (ALWAYS.has(i.key) || !hidden.has(i.key)) && allowed(i.key));
 
   if (role === "athlete") {
-    const primary = drop(ATHLETE_PRIMARY);
-    const more = drop(ATHLETE_MORE);
-    return { primary, more, groups: [{ items: primary }, { title: "Más", items: more }] };
+    const primary = drop(ATHLETE_NAV);
+    return { primary, more: [], groups: [{ items: primary }] };
   }
 
   const groups: NavGroup[] = [

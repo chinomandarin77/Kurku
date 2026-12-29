@@ -17,6 +17,8 @@ export default function StaffInvite() {
   const [access, setAccess] = useState<StaffAccess>(PRESETS[0].access);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
+  const [manages, setManages] = useState(false);
+  const full = kind === ADMIN || manages;
   const preset = PRESETS.find((p) => p.title === kind);
 
   function pick(k: string) {
@@ -30,13 +32,14 @@ export default function StaffInvite() {
       setMsg(null);
       const r = await inviteStaff({
         email,
-        role: kind === ADMIN ? "admin" : (preset?.role ?? "coach"),
+        role: full ? "admin" : (preset?.role ?? "coach"),
         title: kind === OTHER ? title : kind === ADMIN ? "" : kind,
-        access: kind === ADMIN ? null : access,
+        access: full ? null : access,
       });
       if (r.error) return setMsg({ ok: false, text: r.error });
       setMsg({ ok: true, text: `✓ Invitación enviada a ${email}.` });
       setEmail("");
+      setManages(false);
     });
   }
 
@@ -71,9 +74,16 @@ export default function StaffInvite() {
           </Field>
         )}
 
-        {kind === ADMIN ? (
+        {kind !== ADMIN && (
+          <label className="flex items-start gap-2 text-sm text-ink">
+            <input type="checkbox" checked={manages} onChange={(e) => setManages(e.target.checked)} className="mt-0.5 h-4 w-4 accent-brand-strong" />
+            También puede añadir a otros entrenadores y decidir sus accesos
+          </label>
+        )}
+
+        {full ? (
           <p className="rounded-lg bg-warn-soft px-3 py-2 text-sm text-warn-text">
-            Un administrador ve y edita todo, y también puede invitar, sacar a personas y cambiar permisos.
+            Con esto ve y edita todo, y también puede invitar, sacar a personas y cambiar permisos, igual que tú.
           </p>
         ) : (
           <AccessFields value={access} onChange={setAccess} />

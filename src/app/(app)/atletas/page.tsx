@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireUser } from "@/lib/auth";
+import { requireUser, staffOnly } from "@/lib/auth";
 import { can } from "@/lib/staff-access";
 import PageHead from "../PageHead";
 import ExportButton from "../ExportButton";
@@ -15,6 +15,7 @@ type Athlete = {
 
 export default async function AtletasPage() {
   const { supabase, profile } = await requireUser();
+  staffOnly(profile);
   const { data: athletes } = await supabase
     .from("athletes")
     .select("id, full_name, boat_class, weight_kg, active")

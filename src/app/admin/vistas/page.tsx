@@ -9,7 +9,7 @@ const VIEWS: { n: number; title: string; who: string; items: Item[] }[] = [
     who: "Lo que ve cualquier visitante",
     items: [
       { href: "/", label: "Página de inicio" },
-      { href: "/#situaciones", label: "Situaciones" },
+      { href: "/#como-funciona", label: "Cómo se empieza" },
     ],
   },
   {
@@ -36,14 +36,15 @@ const VIEWS: { n: number; title: string; who: string; items: Item[] }[] = [
   {
     n: 4,
     title: "Vista del deportista",
-    who: "Rutina, encuestas y calendario",
+    who: "Solo plan físico, formularios, calendario y mensajes",
     items: [
       { href: "/api/preview-role?role=athlete", label: "Ver como deportista", hint: "solo si eres administrador del equipo" },
-      { href: "/rutina", label: "Mi rutina" },
-      { href: "/formularios", label: "Encuestas" },
+      { href: "/rutina", label: "Plan físico" },
+      { href: "/formularios", label: "Formularios" },
       { href: "/calendario", label: "Calendario · Mes" },
       { href: "/calendario?vista=semana", label: "Calendario · Semana" },
       { href: "/calendario?vista=dia", label: "Calendario · Día" },
+      { href: "/mensajes", label: "Mensajes" },
       { href: "/cuenta", label: "Mi cuenta (autorización de IA)" },
     ],
   },

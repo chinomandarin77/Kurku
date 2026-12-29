@@ -7,12 +7,16 @@ import PageHead from "../PageHead";
 import { Badge, Card, Empty, LinkButton } from "../ui";
 import { rajdhani } from "../fonts";
 import FillForm from "./FillForm";
+import DebriefForm from "../calendario/DebriefForm";
+import DemoCheckinForm from "../salud/DemoCheckinForm";
+import MyCheckin from "../salud/MyCheckin";
+import { loadPendingDebriefs, loadTodayForms } from "../today";
 import { setFormActive } from "./actions";
 
 type Resp = { form_id: string; athlete_id: string; answers: Answers };
 
 export default async function FormulariosPage({ searchParams }: { searchParams: Promise<{ guardado?: string }> }) {
-  const { supabase, user, profile } = await requireUser();
+  const { supabase, user, profile, previewRole } = await requireUser();
   requireArea(profile, "formularios");
   const canEdit = can(profile, "formularios", "edit");
   const sp = await searchParams;
@@ -40,34 +44,48 @@ export default async function FormulariosPage({ searchParams }: { searchParams: 
     const { data: me } = await supabase.from("athletes").select("id").eq("profile_id", user.id).eq("team_id", profile!.team_id!).maybeSingle();
     if (!me) {
       return (
-        <div className="space-y-6">
+        <div className="max-w-2xl space-y-6">
           <PageHead title="Formularios" />
           <p className="text-sm text-ink-3">Tu cuenta no está vinculada a un deportista todavía. Pídele a tu coach tu link de acceso.</p>
+          {previewRole === "athlete" && <DemoCheckinForm />}
         </div>
       );
     }
-    const [{ data: asg }, { data: resp }] = await Promise.all([
-      supabase.from("form_assignments").select("form_id, athlete_id").eq("athlete_id", me.id),
-      supabase.from("form_responses").select("form_id, athlete_id, answers").eq("athlete_id", me.id).eq("response_date", today),
-    ]);
-    const assigned = new Set((asg ?? []).map((a) => `${a.form_id}:${a.athlete_id}`));
-    const mine = forms.filter((f) => formAppliesTo(f, me.id, weekday, assigned));
-    const answered = new Map(((resp ?? []) as Resp[]).map((r) => [r.form_id, r.answers]));
+    const [mine, debriefs] = await Promise.all([loadTodayForms(supabase, me.id), loadPendingDebriefs(supabase, me.id)]);
 
     return (
       <div className="max-w-2xl space-y-4">
         <PageHead
           eyebrow={localNow().toLocaleDateString("es-PE", { weekday: "long", day: "numeric", month: "long" })}
-          title="Formularios de hoy"
-          subtitle="Los arma tu coach. Respóndelos cada día que te tocan."
+          title="Formularios"
+          subtitle="Lo que tu preparador necesita saber hoy."
         />
-        {!mine.length ? (
-          <Card>
-            <Empty title="Hoy no tienes formularios. 🙌" />
-          </Card>
-        ) : (
-          mine.map((f) => <FillForm key={f.id} form={f} existing={answered.get(f.id) ?? null} />)
-        )}
+        {debriefs.map((e) => (
+          <Link
+            key={e.id}
+            href={`/calendario/${e.id}?volver=/formularios`}
+            className="flex items-center justify-between gap-3 rounded-[14px] border border-brand/40 bg-brand-soft px-5 py-4 transition hover:border-brand"
+          >
+            <span>
+              <span className="block font-semibold text-ink">¿Cómo te fue en “{e.title}”?</span>
+              <span className="text-sm text-ink-2">Registra minutos y esfuerzo.</span>
+            </span>
+            <span className="shrink-0 text-brand-text">Registrar →</span>
+          </Link>
+        ))}
+        {mine.map((f) => (
+          <FillForm key={f.form.id} form={f.form} existing={f.answers} />
+        ))}
+        <h2 className={`${rajdhani.className} pt-2 text-lg font-bold text-ink`}>Cómo llegas hoy</h2>
+        <MyCheckin supabase={supabase} athleteId={me.id} />
+        <Card>
+          <details>
+            <summary className="cursor-pointer font-semibold text-ink">Registrar una sesión que hiciste por tu cuenta</summary>
+            <div className="mt-4">
+              <DebriefForm eventId={null} free />
+            </div>
+          </details>
+        </Card>
       </div>
     );
   }

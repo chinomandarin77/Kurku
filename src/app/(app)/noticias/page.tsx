@@ -1,3 +1,4 @@
+import { requireUser, staffOnly } from "@/lib/auth";
 import { rajdhani } from "../fonts";
 import { Card, Empty } from "../ui";
 
@@ -129,6 +130,7 @@ function formatDate(iso: string) {
 }
 
 export default async function NoticiasPage() {
+  staffOnly((await requireUser()).profile);
   const news = await getNews();
 
   return (

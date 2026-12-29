@@ -7,7 +7,7 @@ import { syncIntervals, syncWhoop } from "@/lib/wearables";
 type Result = { error?: string; message?: string };
 
 const refresh = () => {
-  for (const p of ["/cuenta", "/salud", "/dashboard", "/sesiones"]) revalidatePath(p);
+  for (const p of ["/cuenta", "/salud", "/formularios", "/dashboard"]) revalidatePath(p);
 };
 
 export async function saveIntervalsCredentials(_prev: string | null, formData: FormData) {

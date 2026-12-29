@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { requireArea, requireUser, isStaff } from "@/lib/auth";
+import { requireArea, requireUser, isStaff, staffOnly } from "@/lib/auth";
 import { deleteAthlete } from "../actions";
 import { can } from "@/lib/staff-access";
 import { rajdhani } from "../../fonts";
@@ -19,6 +19,7 @@ export default async function AthleteForm({
   // al venir desde Equipos, después de guardar se vuelve ahí
   const returnTo = volver?.startsWith("/equipos/") ? volver : undefined;
   const { supabase, user, profile } = await requireUser();
+  staffOnly(profile);
   requireArea(profile, "deportistas", "edit");
   const staff = isStaff(profile);
 

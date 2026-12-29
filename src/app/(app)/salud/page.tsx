@@ -1,10 +1,7 @@
 import { todayYmd } from "@/lib/date";
-import { requireArea, requireUser, isStaff } from "@/lib/auth";
-import Link from "next/link";
-import AutoSync from "../AutoSync";
+import { requireArea, requireUser, isStaff, staffOnly } from "@/lib/auth";
 import PageHead from "../PageHead";
-import CheckinForm from "./CheckinForm";
-import DemoCheckinForm from "./DemoCheckinForm";
+import MyCheckin from "./MyCheckin";
 import ExportButton from "../ExportButton";
 import { Card, CardHeader, Empty } from "../ui";
 import { SLEEP, MOOD, SORE, scaleWord } from "./scale";
@@ -21,25 +18,17 @@ type CheckinRow = {
 };
 
 export default async function SaludPage() {
-  const { supabase, user, profile, previewRole } = await requireUser();
+  const { supabase, user, profile } = await requireUser();
+  staffOnly(profile);
   requireArea(profile, "salud");
   const staff = isStaff(profile);
   const today = todayYmd();
 
   const { data: myAthlete } = await supabase
     .from("athletes")
-    .select("id, full_name")
+    .select("id")
     .eq("profile_id", user.id)
     .maybeSingle();
-
-  const { data: myCheckin } = myAthlete
-    ? await supabase
-        .from("health_checkins")
-        .select("sleep_hours, sleep_quality, mood, soreness_overall, notes, muscle_pain")
-        .eq("athlete_id", myAthlete.id)
-        .eq("checkin_date", today)
-        .maybeSingle()
-    : { data: null };
 
   type Rec = { athlete_id: string; source: string; sleep_hours: number | null; hrv: number | null; resting_hr: number | null; recovery: number | null };
   // reloj: lo de hoy, del deportista (o de todo el equipo para el staff)
@@ -70,35 +59,7 @@ export default async function SaludPage() {
         subtitle="Check-in diario: sueño, ánimo y mapa de dolor muscular."
       />
 
-      {myAthlete && (
-        <>
-          <AutoSync />
-          <CheckinForm
-            key={recOf(myAthlete.id) ? "reloj" : "manual"}
-            athleteId={myAthlete.id}
-            existing={myCheckin as CheckinRow | null}
-            device={recOf(myAthlete.id) ?? null}
-            manual={recOf(myAthlete.id, true) ?? null}
-          />
-          {!recOf(myAthlete.id) && (
-            <p className="text-sm text-ink-2">
-              ¿Usas reloj?{" "}
-              <Link href="/cuenta#reloj" className="text-brand-text underline">
-                Conéctalo
-              </Link>{" "}
-              y tu sueño llega solo.
-            </p>
-          )}
-        </>
-      )}
-
-      {!myAthlete && previewRole === "athlete" && <DemoCheckinForm />}
-
-      {!myAthlete && !staff && !previewRole && (
-        <p className="text-sm text-ink-3">
-          Tu cuenta no está vinculada a un atleta todavía.
-        </p>
-      )}
+      {myAthlete && <MyCheckin supabase={supabase} athleteId={myAthlete.id} />}
 
       {staff && (
         <Card>

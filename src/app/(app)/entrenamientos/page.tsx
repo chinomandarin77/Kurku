@@ -1,4 +1,4 @@
-import { requireArea, requireUser, isStaff } from "@/lib/auth";
+import { requireArea, requireUser, isStaff, staffOnly } from "@/lib/auth";
 import { can } from "@/lib/staff-access";
 import { addSession } from "./actions";
 import PageHead from "../PageHead";
@@ -19,6 +19,7 @@ type Row = {
 
 export default async function EntrenamientosPage() {
   const { supabase, profile } = await requireUser();
+  staffOnly(profile);
   requireArea(profile, "calendario");
   const staff = isStaff(profile);
   const canEdit = can(profile, "calendario", "edit");

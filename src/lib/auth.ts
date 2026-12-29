@@ -38,7 +38,7 @@ export async function requireUser() {
   }
 
   // permisos que eligió el administrador (migración 0032; sin ella, completo)
-  if (profile?.team_id && profile.role !== "admin" && profile.role !== "athlete") {
+  if (profile?.team_id && profile.role !== "athlete") {
     const { data: m } = await supabase
       .from("team_members")
       .select("title, access")
@@ -46,7 +46,7 @@ export async function requireUser() {
       .eq("profile_id", user.id)
       .maybeSingle();
     profile.title = (m?.title as string | null) ?? null;
-    profile.access = cleanAccess(m?.access);
+    profile.access = profile.role === "admin" ? null : cleanAccess(m?.access);
   }
 
   // vista previa: solo el admin real puede "verse" como otro rol, y solo
@@ -77,6 +77,11 @@ export const isStaff = (p?: Profile | null) =>
   p?.role === "nutricionista";
 
 export const isAdmin = (p?: Profile | null) => p?.role === "admin";
+
+/** El deportista solo tiene plan físico, formularios, calendario, mensajes y su cuenta: el resto lo devuelve a su plan. */
+export function staffOnly(profile: Profile | null | undefined) {
+  if (!isStaff(profile)) redirect("/rutina");
+}
 
 /** Para páginas del staff: si no puede ver el área, vuelve al panel. */
 export function requireArea(profile: Profile | null | undefined, area: Area, level: "view" | "edit" = "view") {

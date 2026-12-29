@@ -3,6 +3,7 @@ import { nameKey, parseWeek } from "@/lib/plan";
 import { weekStart } from "@/lib/week";
 import { requireArea, requireUser, isStaff } from "@/lib/auth";
 import { can } from "@/lib/staff-access";
+import AutoSync from "../AutoSync";
 import PageHead from "../PageHead";
 import { Card, Empty, LinkButton } from "../ui";
 import AthleteRoutineView from "../rutina-lib/AthleteRoutineView";
@@ -91,6 +92,8 @@ export default async function RutinaPage({ searchParams }: { searchParams: Promi
   });
 
   return (
+    <>
+    <AutoSync />
     <AthleteRoutineView
       key={`${ws}-${dia ?? ""}`}
       initialDay={dia && /^[0-6]$/.test(dia) ? Number(dia) : undefined}
@@ -105,5 +108,6 @@ export default async function RutinaPage({ searchParams }: { searchParams: Promi
       initialChecks={initialChecks}
       initialLogs={initialLogs}
     />
+    </>
   );
 }

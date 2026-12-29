@@ -326,7 +326,7 @@ export async function saveDebrief(input: DebriefInput): Promise<{ error?: string
   }
   if (error) return { error: friendly(error.message) };
   refresh();
-  revalidatePath("/sesiones");
+  revalidatePath("/formularios");
   return {};
 }
 
@@ -336,7 +336,7 @@ export async function deleteLog(fd: FormData) {
   if (!isUuid(id)) return;
   await supabase.from("session_logs").delete().eq("id", id); // RLS: solo las propias (o staff)
   refresh();
-  revalidatePath("/sesiones");
+  revalidatePath("/formularios");
 }
 
 /** El coach marca una sesión como vista. */

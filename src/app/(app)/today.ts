@@ -1,30 +1,7 @@
 import { formAppliesTo, localYmd, type Answers, type Form } from "@/lib/forms";
-import { localNow, todayYmd } from "@/lib/date";
+import { daysAgo, localNow, wallIso } from "@/lib/date";
+import { hasDebrief } from "@/lib/events";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Profile } from "@/lib/auth";
-
-export async function getTodayCheckinStatus(
-  supabase: SupabaseClient,
-  profile: Profile
-): Promise<{ athleteId: string | null; done: boolean }> {
-  if (profile.role !== "athlete") return { athleteId: null, done: true };
-  const { data: myAthlete } = await supabase
-    .from("athletes")
-    .select("id")
-    .eq("profile_id", profile.id)
-    .maybeSingle();
-  if (!myAthlete) return { athleteId: null, done: true };
-
-  const today = todayYmd();
-  const { data: checkin } = await supabase
-    .from("health_checkins")
-    .select("id")
-    .eq("athlete_id", myAthlete.id)
-    .eq("checkin_date", today)
-    .maybeSingle();
-
-  return { athleteId: myAthlete.id, done: !!checkin };
-}
 
 /** Formularios del coach que le tocan hoy al deportista, con su respuesta si ya la mandó. */
 export async function loadTodayForms(supabase: SupabaseClient, athleteId: string) {
@@ -41,6 +18,19 @@ export async function loadTodayForms(supabase: SupabaseClient, athleteId: string
     .map((form) => ({ form, answers: done.get(form.id) ?? null }));
 }
 
-/** Cuántos le faltan por responder hoy. */
-export const countPendingForms = async (supabase: SupabaseClient, athleteId: string) =>
-  (await loadTodayForms(supabase, athleteId)).filter((f) => !f.answers).length;
+/** Sesiones de hoy y de los dos días anteriores que le tocaban y todavía no registró. */
+export async function loadPendingDebriefs(supabase: SupabaseClient, athleteId: string) {
+  const since = daysAgo(2);
+  const [{ data: events }, { data: logs }, { data: groups }] = await Promise.all([
+    supabase.from("events").select("*").gte("starts_at", `${since}T00:00:00Z`).lte("starts_at", wallIso()).order("starts_at", { ascending: false }),
+    supabase.from("session_logs").select("event_id").eq("athlete_id", athleteId).gte("log_date", since),
+    supabase.from("athlete_group_members").select("group_id").eq("athlete_id", athleteId),
+  ]);
+  const logged = new Set((logs ?? []).map((l) => l.event_id as string | null));
+  const mine = new Set((groups ?? []).map((g) => g.group_id as string));
+  type Ev = { id: string; title: string; kind: string; athlete_id: string | null; group_id?: string | null };
+  return ((events ?? []) as Ev[])
+    .filter((e) => (!e.athlete_id && !e.group_id) || e.athlete_id === athleteId || (!!e.group_id && mine.has(e.group_id)))
+    .filter((e) => hasDebrief(e.kind) && !logged.has(e.id))
+    .slice(0, 3);
+}

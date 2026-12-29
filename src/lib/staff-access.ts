@@ -23,6 +23,7 @@ export const all = (level: Level) =>
 /** Perfiles sugeridos: rellenan el formulario y luego se ajustan área por área. */
 export const PRESETS: { title: string; role: "coach" | "fisico" | "nutricionista"; access: StaffAccess }[] = [
   { title: "Co-coach", role: "coach", access: all("edit") },
+  { title: "Entrenador técnico", role: "coach", access: { ...all("view"), calendario: "edit", equipo: "edit" } },
   { title: "Coach de agua", role: "coach", access: { ...all("view"), calendario: "edit", equipo: "edit" } },
   { title: "Preparador físico", role: "fisico", access: { ...all("view"), plan: "edit", formularios: "edit" } },
   { title: "Nutricionista", role: "nutricionista", access: { ...all("view"), formularios: "edit" } },

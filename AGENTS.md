@@ -49,7 +49,7 @@ Las rutas de la primera tabla son carpetas dentro de `src/app/(app)/`; los núme
 | Privacidad y términos | `src/app/privacidad/`, `src/app/terminos/` | — |
 | Estado del proyecto y siguientes pasos (lo lee el recordatorio mensual) | `docs/ESTADO.md` | — |
 | Pruebas de lógica | `tests/logic.test.mjs` | — |
-| Navegación y módulos activables | `src/app/(app)/`: `modules.ts`, `layout.tsx`, `SideNav.tsx`, `BottomNav.tsx` | 0011_team_modules |
+| Navegación, qué ve el deportista (`staffOnly`) y módulos activables | `src/app/(app)/`: `modules.ts`, `layout.tsx`, `SideNav.tsx`, `BottomNav.tsx` | 0011_team_modules |
 | Componentes y estilos | `src/app/(app)/ui.tsx`, `src/app/(app)/PageHead.tsx`, `src/app/globals.css`, `src/components/ui/` | — |
 | Portada pública | `src/app/`: `page.tsx`, `HeroBackground.tsx`, `KurkuGlobe.tsx`, `Reveal.tsx` | 0009_public_teams_directory |
 | Exportar datos | `src/app/api/export/[type]/`, `src/app/(app)/ExportButton.tsx` | — |
